@@ -100,7 +100,7 @@ class RegistrationTokenMapper extends QBMapper {
 		$currentTokenId = null;
 
 		try {
-			foreach ($result->iterateAssociative() as $row) {
+			while (($row = $result->fetch()) !== false) {
 				$clientId = (int)$row['client_id'];
 				$tokenId = (int)$row['id'];
 				if ($clientId !== $currentClientId) {
