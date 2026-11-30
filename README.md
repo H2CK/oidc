@@ -15,7 +15,7 @@ Provided features:
 - Support for PKCE
 - Public and confidential types of clients are supported
 - Creation of ID Tokens and UserInfo responses with claims based on requested scopes and the OpenID Connect `claims` parameter (currently supported scopes: openid, profile, email, roles, groups, and offline_access)
-- Supported signing algorithms RS256 (default) and HS256
+- Supported ID Token signing algorithms RS256 (default) and HS256
 - Group memberships can be passed as roles or groups claims
 - Clients can be assigned to dedicated user groups - Only users in the configured group are allowed to retrieve an access token to fetch the ID token
 - Support for RFC9068 JWT Access Tokens (must be activated per client)
@@ -319,7 +319,7 @@ For OIDC authorizations performed after this feature is installed, the provider 
 The Logout Token:
 
 - is sent with HTTP `POST` as `application/x-www-form-urlencoded` in the `logout_token` parameter;
-- is signed with the client's configured ID-token signing algorithm (`RS256` or `HS256`);
+- is signed with RS256 using the provider's private key and can be verified using the provider's published JWKS;
 - uses the JOSE header `typ=logout+jwt`;
 - contains `iss`, `sub`, `aud`, `iat`, `exp`, `jti`, `sid`, and the Back-Channel Logout `events` claim and does not contain `nonce`;
 - expires 120 seconds after issuance.
@@ -649,3 +649,5 @@ Several global OIDC app settings can be changed with the Nextcloud `occ config:a
 ## JWT Access Tokens (RFC9068)
 
 It is possible to activate the use of JWT based access tokens according to RFC9068. This can be done in the settings UI or while creating a client in the CLI. If not activated an opaque access token will be generated.
+
+JWT access tokens and Back-Channel Logout Tokens are always signed with RS256 using the provider's private key and can be verified using the provider's published JWKS. A client's HS256 or RS256 signing algorithm setting applies only to ID tokens.
