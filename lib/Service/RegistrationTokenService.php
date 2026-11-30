@@ -100,6 +100,18 @@ class RegistrationTokenService {
 				return null;
 			}
 
+			if ($registrationToken->getExpiresAt() === null) {
+				$currentToken = $this->tokenMapper->getCurrentToken($registrationToken->getClientId());
+				if ($currentToken === null || $currentToken->getId() !== $registrationToken->getId()) {
+					$this->logger->debug('Registration token is not current', [
+						'app' => 'oidc',
+						'token_id' => $registrationToken->getId(),
+						'client_id' => $registrationToken->getClientId(),
+					]);
+					return null;
+				}
+			}
+
 			return $registrationToken->getClientId();
 		} catch (DoesNotExistException $e) {
 			// Add random delay to prevent timing attacks on token existence

@@ -100,6 +100,7 @@ class ClientMapper extends QBMapper {
         Server::get(TexTargetMapper::class)->deleteByClientId($entity->getId());
         Server::get(TexSubjectClientMapper::class)->deleteAllForClientId($entity->getId());
         Server::get(DeviceCodeMapper::class)->deleteByClientId($entity->getId());
+        $this->deleteRegistrationTokens($entity->getId());
 
         // remove user consents referencing this client to avoid orphaned rows
         try {
@@ -229,6 +230,7 @@ class ClientMapper extends QBMapper {
         Server::get(TexTargetMapper::class)->deleteByClientId($entity->getId());
         Server::get(TexSubjectClientMapper::class)->deleteAllForClientId($entity->getId());
         Server::get(DeviceCodeMapper::class)->deleteByClientId($entity->getId());
+        $this->deleteRegistrationTokens($entity->getId());
 
         // remove user consents referencing this client to avoid orphaned rows
         try {
@@ -277,6 +279,7 @@ class ClientMapper extends QBMapper {
             Server::get(TexTargetMapper::class)->deleteByClientId($entity->getId());
             Server::get(TexSubjectClientMapper::class)->deleteAllForClientId($entity->getId());
             Server::get(DeviceCodeMapper::class)->deleteByClientId($entity->getId());
+            $this->deleteRegistrationTokens($entity->getId());
             // remove user consents referencing this client
             try {
                 $userConsentMapper = Server::get(UserConsentMapper::class);
@@ -296,6 +299,10 @@ class ClientMapper extends QBMapper {
             ->delete($this->tableName)
             ->where($where);
         $qb->executeStatement();
+    }
+
+    private function deleteRegistrationTokens(int $clientId): void {
+        Server::get(RegistrationTokenMapper::class)->deleteByClientId($clientId);
     }
 
     /**

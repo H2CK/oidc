@@ -50,6 +50,7 @@ class RegistrationTokenMapper extends QBMapper {
 			->from($this->getTableName())
 			->where($qb->expr()->eq('client_id', $qb->createNamedParameter($clientId, IQueryBuilder::PARAM_INT)))
 			->orderBy('created_at', 'DESC')
+			->addOrderBy('id', 'DESC')
 			->setMaxResults(1);
 
 		try {
@@ -72,7 +73,7 @@ class RegistrationTokenMapper extends QBMapper {
 	}
 
 	/**
-	 * Clean up expired registration tokens
+	 * Clean up expired and superseded registration tokens
 	 *
 	 * @param int $expiryThreshold Unix timestamp - tokens expiring before this will be deleted
 	 */
@@ -82,5 +83,57 @@ class RegistrationTokenMapper extends QBMapper {
 			->where($qb->expr()->lt('expires_at', $qb->createNamedParameter($expiryThreshold, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->isNotNull('expires_at'))
 			->executeStatement();
+
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('r.id', 'r.client_id', 'r.created_at', 'r.expires_at')
+			->selectAlias('c.id', 'existing_client_id')
+			->from($this->getTableName(), 'r')
+			->leftJoin('r', 'oidc_clients', 'c', $qb->expr()->eq('r.client_id', 'c.id'))
+			->orderBy('r.client_id', 'ASC')
+			->addOrderBy('r.created_at', 'DESC')
+			->addOrderBy('r.id', 'DESC');
+
+		$result = $qb->executeQuery();
+		$staleTokenIds = [];
+		$orphanTokenIds = [];
+		$currentClientId = null;
+		$currentTokenId = null;
+
+		try {
+			while (($row = $result->fetch()) !== false) {
+				$clientId = (int)$row['client_id'];
+				$tokenId = (int)$row['id'];
+				if ($clientId !== $currentClientId) {
+					$currentClientId = $clientId;
+					$currentTokenId = $tokenId;
+				}
+
+				if ($row['existing_client_id'] === null) {
+					$orphanTokenIds[] = $tokenId;
+				} elseif ($row['expires_at'] === null && $tokenId !== $currentTokenId) {
+					$staleTokenIds[] = $tokenId;
+				}
+			}
+		} finally {
+			$result->closeCursor();
+		}
+
+		$this->deleteByIds($staleTokenIds, true);
+		$this->deleteByIds($orphanTokenIds);
+	}
+
+	/**
+	 * @param list<int> $tokenIds
+	 */
+	private function deleteByIds(array $tokenIds, bool $onlyWithoutExpiry = false): void {
+		foreach (array_chunk($tokenIds, 500) as $tokenIdBatch) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->delete($this->getTableName())
+				->where($qb->expr()->in('id', $qb->createNamedParameter($tokenIdBatch, IQueryBuilder::PARAM_INT_ARRAY)));
+			if ($onlyWithoutExpiry) {
+				$qb->andWhere($qb->expr()->isNull('expires_at'));
+			}
+			$qb->executeStatement();
+		}
 	}
 }

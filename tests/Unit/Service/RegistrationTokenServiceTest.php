@@ -162,10 +162,41 @@ class RegistrationTokenServiceTest extends TestCase {
         $this->tokenMapper->method('getByToken')
             ->with($tokenString)
             ->willReturn($registrationToken);
-        
+
         $result = $this->service->validateToken($tokenString);
         
         $this->assertEquals($clientId, $result);
+    }
+
+    public function testValidateTokenWithStaleNullExpiry() {
+        $tokenString = 'stale-token';
+        $clientId = 123;
+
+        $staleToken = new RegistrationToken();
+        $staleToken->id = 1;
+        $staleToken->setClientId($clientId);
+        $staleToken->setCreatedAt(1234567890);
+        $staleToken->setExpiresAt(null);
+
+        $currentToken = new RegistrationToken();
+        $currentToken->id = 2;
+        $currentToken->setClientId($clientId);
+        $currentToken->setCreatedAt(1234567890);
+        $currentToken->setExpiresAt(null);
+
+        $this->tokenMapper->method('getByToken')
+            ->with($tokenString)
+            ->willReturn($staleToken);
+
+        $this->tokenMapper->method('getCurrentToken')
+            ->with($clientId)
+            ->willReturn($currentToken);
+
+        $this->logger->expects($this->once())
+            ->method('debug')
+            ->with('Registration token is not current', $this->anything());
+
+        $this->assertNull($this->service->validateToken($tokenString));
     }
 
     public function testValidateTokenExpired() {
@@ -214,6 +245,10 @@ class RegistrationTokenServiceTest extends TestCase {
         
         $this->tokenMapper->method('getByToken')
             ->with($tokenString)
+            ->willReturn($registrationToken);
+
+        $this->tokenMapper->method('getCurrentToken')
+            ->with($clientId)
             ->willReturn($registrationToken);
         
         $result = $this->service->validateToken($tokenString);
