@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- Select the current dynamic registration token deterministically when creation timestamps match, reject superseded tokens without an expiry, and remove stale and orphaned registration-token rows during cleanup and client deletion.
+
 ## [2.6.3] - 2026-11-16
 
 ### Fixed
