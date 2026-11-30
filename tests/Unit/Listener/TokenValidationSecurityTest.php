@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 class TokenValidationSecurityTest extends TestCase {
-    private function validate(array $overrides = [], string $type = 'JWT', string $algorithm = 'RS256', bool $issued = true): TokenValidationRequestEvent {
+    private function validate(array $overrides = [], string $type = 'JWT', string $algorithm = 'RS256', bool $issued = true, string $expectedAudience = 'client'): TokenValidationRequestEvent {
         $now = time();
         $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
         $details = openssl_pkey_get_details($key);
@@ -52,7 +52,7 @@ class TokenValidationSecurityTest extends TestCase {
         $issuance = $this->createMock(IssuedIdTokenMapper::class);
         $issuance->method('isIssued')->willReturn($issued);
         $listener = new TokenValidationRequestListener($this->createMock(LoggerInterface::class), $clock, $config, $users, $accessTokens, $clients, $urls, $issuance);
-        $event = new TokenValidationRequestEvent($token);
+        $event = new TokenValidationRequestEvent($token, $expectedAudience);
         $listener->handle($event);
         return $event;
     }
@@ -73,6 +73,12 @@ class TokenValidationSecurityTest extends TestCase {
         foreach ([['iss' => 'https://other.example'], ['exp' => null], ['iat' => null], ['sub' => null], ['aud' => 123]] as $invalid) {
             $this->assertFalse($this->validate($invalid)->getIsValid());
         }
+    }
+
+    public function testJwtAudienceMustMatchExpectedAudience(): void {
+        $event = $this->validate([], 'JWT', 'RS256', true, 'another-client');
+        $this->assertFalse($event->getIsValid());
+        $this->assertNull($event->getUserId());
     }
 
     public function testHmacTokensRequireProofOfLocalIssuance(): void {

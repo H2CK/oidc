@@ -3,10 +3,16 @@
 ## Token generation event metadata
 
 - [x] Extend `TokenGenerationRequestEvent` with an optional expected audience and return the resolved client, effective scope, audience, and resource after successful issuance.
-- [x] Keep current constructor calls temporarily compatible while emitting a deprecation notice when the expected-audience argument is omitted.
+- [x] Keep current constructor calls temporarily compatible through 2.6.x while logging a deprecation warning when the expected-audience argument is omitted.
 - [x] Reject issuance when a supplied expected audience does not match the audience resolved from the resource or client configuration.
-- [x] Document the metadata contract and test audience mismatch, scope clamping, client selection, resource resolution, and legacy-call deprecation.
-- [ ] Remove the legacy constructor form in a future release.
+- [x] Document the metadata contract and test audience mismatch, scope clamping, client selection, resource resolution, the 2.6.x warning, and 2.7.0 enforcement.
+- [x] Reject the legacy constructor form starting with version 2.7.0; an explicitly provided `null` remains an intentional opt-out.
+
+## Token validation event audience migration
+
+- [x] Add an expected-audience argument and enforce it when provided.
+- [x] Keep legacy calls compatible through 2.6.x while logging a deprecation warning.
+- [x] Reject validation requests that omit the expected audience starting with 2.7.0.
 
 ## Hash bearer credentials at rest
 

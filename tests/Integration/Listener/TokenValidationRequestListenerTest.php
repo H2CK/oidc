@@ -103,16 +103,17 @@ class TokenValidationRequestListenerTest extends \Test\TestCase
         }
     }
 
-    private function setupAppConfigMock(): void
+    private function setupAppConfigMock(string $installedVersion = '2.6.3'): void
     {
         $this->appConfig->method('getAppValueString')
-            ->willReturnCallback(function ($key, $default) {
+            ->willReturnCallback(function ($key, $default) use ($installedVersion) {
                 $config = [
                     Application::APP_CONFIG_DEFAULT_EXPIRE_TIME => Application::DEFAULT_EXPIRE_TIME,
                     Application::APP_CONFIG_DEFAULT_REFRESH_EXPIRE_TIME => '604800',
                     'kid' => 'test-kid',
                     'public_key_n' => 'test-n',
                     'public_key_e' => 'test-e',
+                    'installed_version' => $installedVersion,
                 ];
                 return $config[$key] ?? $default;
             });
@@ -189,7 +190,7 @@ class TokenValidationRequestListenerTest extends \Test\TestCase
         $this->accessTokenMapper->insert($accessToken);
 
         // Create event with the valid access token
-        $event = new TokenValidationRequestEvent($accessToken->getAccessToken());
+        $event = new TokenValidationRequestEvent($accessToken->getAccessToken(), $this->testClientId);
 
         // Handle the event
         $this->listener->handle($event);
@@ -197,6 +198,118 @@ class TokenValidationRequestListenerTest extends \Test\TestCase
         // Verify that the token was validated successfully
         $this->assertTrue($event->getIsValid(), 'Token should be valid');
         $this->assertEquals($this->testUserId, $event->getUserId(), 'User ID should be set');
+    }
+
+    public function testAccessTokenForDifferentAudienceIsInvalid(): void
+    {
+        $this->setupAppConfigMock();
+        $client = $this->clientMapper->getByIdentifier($this->testClientId);
+        $accessToken = new AccessToken();
+        $accessToken->setClientId($client->getId());
+        $accessToken->setUserId($this->testUserId);
+        $accessToken->setHashedCode(hash('sha512', 'refresh-token-' . uniqid()));
+        $accessToken->setScope('openid profile email');
+        $now = $this->time->getTime();
+        $accessToken->setCreated($now);
+        $accessToken->setRefreshed($now);
+        $accessToken->setExpiresAt($now + 900);
+        $accessToken->setNonce('');
+        $accessToken->setAccessToken('access-token-' . uniqid());
+        $resource = 'https://resource.example/api';
+        $accessToken->setResource($resource);
+        $this->accessTokenMapper->insert($accessToken);
+
+        $event = new TokenValidationRequestEvent($accessToken->getAccessToken(), 'different-client');
+        $this->listener->handle($event);
+
+        $this->assertFalse($event->getIsValid());
+        $this->assertNull($event->getUserId());
+
+        $matchingEvent = new TokenValidationRequestEvent($accessToken->getAccessToken(), $resource);
+        $this->listener->handle($matchingEvent);
+
+        $this->assertTrue($matchingEvent->getIsValid());
+        $this->assertSame($this->testUserId, $matchingEvent->getUserId());
+    }
+
+    public function testLegacyConstructorRemainsUsableAndLogsDeprecation(): void
+    {
+        $this->setupAppConfigMock();
+        $client = $this->clientMapper->getByIdentifier($this->testClientId);
+        $accessToken = new AccessToken();
+        $accessToken->setClientId($client->getId());
+        $accessToken->setUserId($this->testUserId);
+        $accessToken->setHashedCode(hash('sha512', 'refresh-token-' . uniqid()));
+        $accessToken->setScope('openid profile email');
+        $now = $this->time->getTime();
+        $accessToken->setCreated($now);
+        $accessToken->setRefreshed($now);
+        $accessToken->setExpiresAt($now + 900);
+        $accessToken->setNonce('');
+        $accessToken->setAccessToken('legacy-access-token-' . uniqid());
+        $accessToken->setResource(null);
+        $this->accessTokenMapper->insert($accessToken);
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('warning')
+            ->with(
+                $this->stringContains('deprecated'),
+                ['event' => TokenValidationRequestEvent::class]
+            );
+        $listener = new TokenValidationRequestListener(
+            $logger,
+            $this->time,
+            $this->appConfig,
+            $this->userManager,
+            $this->accessTokenMapper,
+            $this->clientMapper
+        );
+        $event = new TokenValidationRequestEvent($accessToken->getAccessToken());
+        $listener->handle($event);
+
+        $this->assertTrue($event->getIsValid());
+        $this->assertSame($this->testUserId, $event->getUserId());
+    }
+
+    public function testLegacyConstructorFailsClosedStartingWithVersion27(): void
+    {
+        $this->setupAppConfigMock('2.7.0');
+        $client = $this->clientMapper->getByIdentifier($this->testClientId);
+        $accessToken = new AccessToken();
+        $accessToken->setClientId($client->getId());
+        $accessToken->setUserId($this->testUserId);
+        $accessToken->setHashedCode(hash('sha512', 'refresh-token-' . uniqid()));
+        $accessToken->setScope('openid profile email');
+        $now = $this->time->getTime();
+        $accessToken->setCreated($now);
+        $accessToken->setRefreshed($now);
+        $accessToken->setExpiresAt($now + 900);
+        $accessToken->setNonce('');
+        $accessToken->setAccessToken('legacy-access-token-' . uniqid());
+        $accessToken->setResource(null);
+        $this->accessTokenMapper->insert($accessToken);
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('warning')
+            ->with(
+                'Rejected TokenValidationRequestEvent without an expected audience.',
+                ['app_version' => '2.7.0']
+            );
+        $listener = new TokenValidationRequestListener(
+            $logger,
+            $this->time,
+            $this->appConfig,
+            $this->userManager,
+            $this->accessTokenMapper,
+            $this->clientMapper
+        );
+        $event = new TokenValidationRequestEvent($accessToken->getAccessToken());
+        $listener->handle($event);
+
+        $this->assertFalse($event->getIsValid());
+        $this->assertNull($event->getUserId());
     }
 
     /**
@@ -226,7 +339,7 @@ class TokenValidationRequestListenerTest extends \Test\TestCase
         $this->accessTokenMapper->insert($accessToken);
 
         // Create event with the expired access token
-        $event = new TokenValidationRequestEvent($accessToken->getAccessToken());
+        $event = new TokenValidationRequestEvent($accessToken->getAccessToken(), $this->testClientId);
 
         // Handle the event
         $this->listener->handle($event);
@@ -252,7 +365,7 @@ class TokenValidationRequestListenerTest extends \Test\TestCase
         $nonExistentToken = 'non-existent-token-' . uniqid();
 
         // Create event with a non-existent token
-        $event = new TokenValidationRequestEvent($nonExistentToken);
+        $event = new TokenValidationRequestEvent($nonExistentToken, $this->testClientId);
 
         // Handle the event
         $this->listener->handle($event);
@@ -282,7 +395,7 @@ class TokenValidationRequestListenerTest extends \Test\TestCase
         $invalidJwt = 'invalid.jwt.token';
 
         // Create event with invalid JWT
-        $event = new TokenValidationRequestEvent($invalidJwt);
+        $event = new TokenValidationRequestEvent($invalidJwt, $this->testClientId);
 
         // Handle the event
         $this->listener->handle($event);
@@ -330,7 +443,7 @@ class TokenValidationRequestListenerTest extends \Test\TestCase
         $jwtToken = JWT::encode($payload, $privateKey, 'RS256', 'test-kid');
 
         // Create event with the JWT
-        $event = new TokenValidationRequestEvent($jwtToken);
+        $event = new TokenValidationRequestEvent($jwtToken, $this->testClientId);
 
         // Handle the event
         $this->listener->handle($event);
@@ -378,7 +491,7 @@ class TokenValidationRequestListenerTest extends \Test\TestCase
         $jwtToken = JWT::encode($payload, $privateKey, 'RS256', 'test-kid');
 
         // Create event with the JWT
-        $event = new TokenValidationRequestEvent($jwtToken);
+        $event = new TokenValidationRequestEvent($jwtToken, $this->testClientId);
 
         // Handle the event
         $this->listener->handle($event);
@@ -440,7 +553,7 @@ class TokenValidationRequestListenerTest extends \Test\TestCase
         $jwtToken = JWT::encode($payload, $privateKey, 'RS256', 'test-kid');
 
         // Create event with the expired JWT
-        $event = new TokenValidationRequestEvent($jwtToken);
+        $event = new TokenValidationRequestEvent($jwtToken, $this->testClientId);
 
         // Handle the event
         $this->listener->handle($event);

@@ -33,6 +33,8 @@ use Psr\Log\LoggerInterface;
  */
 class TokenGenerationRequestListener implements IEventListener {
 
+    private const EXPECTED_AUDIENCE_REQUIRED_VERSION = '2.7.0';
+
     public function __construct(
         private LoggerInterface $logger,
         private ISecureRandom $random,
@@ -53,6 +55,22 @@ class TokenGenerationRequestListener implements IEventListener {
     public function handle(Event $event): void {
         if (!$event instanceof TokenGenerationRequestEvent) {
             return;
+        }
+
+        if (!$event->hasExpectedAudienceArgument()) {
+            $installedVersion = $this->appConfig->getAppValueString('installed_version', '0.0.0');
+            if (version_compare($installedVersion, self::EXPECTED_AUDIENCE_REQUIRED_VERSION, '>=')) {
+                $this->logger->warning(
+                    'Rejected legacy TokenGenerationRequestEvent without an expected-audience argument.',
+                    ['app_version' => $installedVersion]
+                );
+                return;
+            }
+            $this->logger->warning(
+                'TokenGenerationRequestEvent without an expected-audience argument is deprecated and will be rejected starting with version '
+                    . self::EXPECTED_AUDIENCE_REQUIRED_VERSION . '.',
+                ['event' => TokenGenerationRequestEvent::class]
+            );
         }
 
         $clientIdentifier = $event->getClientIdentifier();
