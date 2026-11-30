@@ -230,14 +230,20 @@ class JwtGeneratorTest extends TestCase {
         $mockEmailProperty = $this->createMock(IAccountProperty::class);
         $mockEmailProperty->method('getValue')->willReturn($testEmail);
 
+        $mockWebsiteProperty = $this->createMock(IAccountProperty::class);
+        $mockWebsiteProperty->method('getValue')->willReturn('https://example.test');
+
         $mockAccount
             ->method('getProperty')
-            ->willReturnCallback(function($prop) use ($mockDisplayNameProperty, $mockEmailProperty, $mockAccountProperty) {
+            ->willReturnCallback(function($prop) use ($mockDisplayNameProperty, $mockEmailProperty, $mockWebsiteProperty, $mockAccountProperty) {
                 if ($prop === IAccountManager::PROPERTY_DISPLAYNAME) {
                     return $mockDisplayNameProperty;
                 }
                 if ($prop === IAccountManager::PROPERTY_EMAIL) {
                     return $mockEmailProperty;
+                }
+                if ($prop === IAccountManager::PROPERTY_WEBSITE) {
+                    return $mockWebsiteProperty;
                 }
                 return $mockAccountProperty;
             });
@@ -246,6 +252,9 @@ class JwtGeneratorTest extends TestCase {
             ->willReturn($mockAccount);
 
         $user_id = '34';
+        $this->userConfig->method('getValueString')
+            ->with($user_id, 'oidc', 'restrict_user_information', 'no')
+            ->willReturn('website');
         $protocol = 'https';
         $issuer = 'issuer.url';
         $scope = 'openid profile email roles';
@@ -303,6 +312,7 @@ class JwtGeneratorTest extends TestCase {
         $this->assertArrayNotHasKey('scope', $decodedJwt);
         $this->assertEquals($client->getClientIdentifier(), $decodedJwt['azp']);
         $this->assertEquals('Test User', $decodedJwt['name']);
+        $this->assertArrayNotHasKey('website', $decodedJwt);
         $this->assertArrayNotHasKey('middle_name', $decodedJwt);
         $this->assertArrayHasKey('email', $decodedJwt);
         $this->assertEquals('testuser@example.com', $decodedJwt['email']);
@@ -717,11 +727,17 @@ class JwtGeneratorTest extends TestCase {
         $mockEmailProperty = $this->createMock(IAccountProperty::class);
         $mockEmailProperty->method('getValue')->willReturn($testEmail);
 
+        $mockWebsiteProperty = $this->createMock(IAccountProperty::class);
+        $mockWebsiteProperty->method('getValue')->willReturn('https://example.test');
+
         $mockAccount
             ->method('getProperty')
-            ->willReturnCallback(function($prop) use ($mockEmailProperty, $mockAccountProperty) {
+            ->willReturnCallback(function($prop) use ($mockEmailProperty, $mockWebsiteProperty, $mockAccountProperty) {
                 if ($prop === IAccountManager::PROPERTY_EMAIL) {
                     return $mockEmailProperty;
+                }
+                if ($prop === IAccountManager::PROPERTY_WEBSITE) {
+                    return $mockWebsiteProperty;
                 }
                 return $mockAccountProperty;
             });
@@ -730,6 +746,9 @@ class JwtGeneratorTest extends TestCase {
             ->willReturn($mockAccount);
 
         $user_id = '34';
+        $this->userConfig->method('getValueString')
+            ->with($user_id, 'oidc', 'restrict_user_information', 'no')
+            ->willReturn('website');
         $protocol = 'https';
         $issuer = 'issuer.url';
         $resource = 'http://test.rs.url/';
@@ -789,6 +808,7 @@ class JwtGeneratorTest extends TestCase {
         $this->assertEquals($client->getClientIdentifier(), $decodedJwt['client_id']);
         $this->assertArrayHasKey('email', $decodedJwt);
         $this->assertEquals('testuser@example.com', $decodedJwt['email']);
+        $this->assertArrayNotHasKey('website', $decodedJwt);
         $this->assertArrayHasKey('auth_time', $decodedJwt, 'Existing JWT access-token behavior must remain unchanged by default.');
         $header = json_decode(base64_decode(strtr(explode('.', $result)[0], '-_', '+/')), true);
         $this->assertSame('at+jwt', $header['typ']);
