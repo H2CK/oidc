@@ -317,7 +317,8 @@ class UserInfoControllerTest extends TestCase {
         $this->assertEquals('Access token has expired.', $result->getData()['error_description']);
     }
 
-    public function testGetInfoSuccessForRegularResourceBoundToken() {
+    #[DataProvider('allowUserSettingsProvider')]
+    public function testGetInfoSuccessForRegularResourceBoundToken(string $allowUserSettings) {
         $token = 'test-token';
         $now = time();
 
@@ -352,20 +353,43 @@ class UserInfoControllerTest extends TestCase {
         $displayNameProperty = $this->createMock(IAccountProperty::class);
         $displayNameProperty->method('getValue')->willReturn('Test User');
 
+        $websiteProperty = $this->createMock(IAccountProperty::class);
+        $websiteProperty->method('getValue')->willReturn('https://example.test');
+
         $emailProperty = $this->createMock(IAccountProperty::class);
         $emailProperty->method('getValue')->willReturn('test@example.com');
         $emailProperty->method('getVerified')->willReturn(\OCP\Accounts\IAccountManager::VERIFIED);
 
         $account->method('getProperty')
-            ->willReturnCallback(function($property) use ($displayNameProperty, $emailProperty) {
+            ->willReturnCallback(function($property) use ($displayNameProperty, $emailProperty, $websiteProperty) {
                 if ($property === IAccountManager::PROPERTY_DISPLAYNAME) {
                     return $displayNameProperty;
                 }
                 if ($property === IAccountManager::PROPERTY_EMAIL) {
                     return $emailProperty;
                 }
+                if ($property === IAccountManager::PROPERTY_WEBSITE) {
+                    return $websiteProperty;
+                }
                 return $this->createMock(IAccountProperty::class);
             });
+
+        $this->appConfig->method('getAppValueString')
+            ->willReturnCallback(static function($key, $default) use ($allowUserSettings) {
+                $values = [
+                    'default_expire_time' => '3600',
+                    'default_client_expire_time' => '86400',
+                    'group_claim_type' => 'gid',
+                    'roles_claim_type' => 'null',
+                    'restrict_user_information' => '',
+                    'allow_user_settings' => $allowUserSettings,
+                    'overwrite_email_verified' => 'false',
+                ];
+                return $values[$key] ?? $default;
+            });
+        $this->userConfig->method('getValueString')
+            ->with('user1', 'oidc', 'restrict_user_information', 'no')
+            ->willReturn('website');
 
         $this->userManager->method('get')->with('user1')->willReturn($user);
         $this->groupManager->method('getUserGroups')->with($user)->willReturn([]);
@@ -403,7 +427,15 @@ class UserInfoControllerTest extends TestCase {
         $this->assertArrayHasKey('scope', $data);
         $this->assertEquals('openid profile email', $data['scope']);
         $this->assertEquals('Test User', $data['name']);
+        $this->assertArrayNotHasKey('website', $data);
         $this->assertArrayNotHasKey('middle_name', $data);
+    }
+
+    public static function allowUserSettingsProvider(): array {
+        return [
+            'enabled' => ['enabled'],
+            'disabled' => ['no'],
+        ];
     }
 
     public function testGetInfoRejectsTokenExchangeResourceBoundTokenForDifferentResource(): void {
