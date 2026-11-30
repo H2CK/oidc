@@ -12,9 +12,11 @@ use OCP\EventDispatcher\Event;
 
 /**
  * This event is emitted by other apps that need an access+id token from one of our Oidc clients.
- * The constructor form without an expected audience is deprecated and will be removed in a future release.
+ * The constructor form without the expected-audience argument is deprecated until version 2.7.0.
  */
 class TokenGenerationRequestEvent extends Event {
+
+    private bool $expectedAudienceArgumentProvided;
 
     private ?string $accessToken = null;
     private ?string $idToken = null;
@@ -32,12 +34,7 @@ class TokenGenerationRequestEvent extends Event {
         private ?string $expectedAudience = null,
     ) {
         parent::__construct();
-        if (func_num_args() < 5) {
-            trigger_error(
-                'TokenGenerationRequestEvent without an explicit expected audience is deprecated and will be removed in a future release.',
-                E_USER_DEPRECATED
-            );
-        }
+        $this->expectedAudienceArgumentProvided = \func_num_args() >= 5;
     }
 
     public function getClientIdentifier(): string {
@@ -62,6 +59,10 @@ class TokenGenerationRequestEvent extends Event {
 
     public function getExpectedAudience(): ?string {
         return $this->expectedAudience;
+    }
+
+    public function hasExpectedAudienceArgument(): bool {
+        return $this->expectedAudienceArgumentProvided;
     }
 
     public function getScope(): ?string {

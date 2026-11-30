@@ -85,22 +85,7 @@ class TokenGenerationRequestListenerTest extends \Test\TestCase
         $appContainer = $app->getContainer();
         $this->jwtGenerator = $appContainer->get(JwtGenerator::class);
 
-        // Create the listener
-        $this->listener = new TokenGenerationRequestListener(
-            $this->logger,
-            $this->secureRandom,
-            $this->time,
-            $this->appConfig,
-            $this->accessTokenMapper,
-            $this->jwtGenerator,
-            $this->clientMapper,
-            $this->urlGenerator,
-            $this->groupMapper,
-            $this->groupManager,
-            $this->userManager,
-            Server::get(ScopeCeilingService::class),
-            Server::get(RefreshTokenMapper::class)
-        );
+        $this->listener = $this->createListener($this->logger);
 
         // Clean up any existing test data
         $this->cleanupTestData();
@@ -360,24 +345,47 @@ class TokenGenerationRequestListenerTest extends \Test\TestCase
         $this->assertNull($event->getScope());
     }
 
-    public function testLegacyConstructorRemainsUsableAndEmitsDeprecation(): void
+    public function testLegacyConstructorRemainsUsableAndLogsDeprecation(): void
     {
-        $deprecation = null;
-        set_error_handler(static function (int $severity, string $message) use (&$deprecation): bool {
-            if ($severity === E_USER_DEPRECATED) {
-                $deprecation = $message;
-                return true;
-            }
-            return false;
-        });
-        try {
-            $event = new TokenGenerationRequestEvent($this->testClientId, $this->testUserId);
-        } finally {
-            restore_error_handler();
-        }
+        $this->configureAppConfig();
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('warning')
+            ->with(
+                $this->stringContains('deprecated'),
+                ['event' => TokenGenerationRequestEvent::class]
+            );
+        $listener = $this->createListener($logger);
+        $event = new TokenGenerationRequestEvent($this->testClientId, $this->testUserId);
 
+        $listener->handle($event);
+
+        $this->assertNotNull($event->getAccessToken());
         $this->assertSame($this->testClientId, $event->getClientIdentifier());
-        $this->assertStringContainsString('deprecated', $deprecation ?? '');
+    }
+
+    public function testLegacyConstructorIsRejectedStartingWithVersion27(): void
+    {
+        $this->configureAppConfig('2.7.0');
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('warning')
+            ->with(
+                'Rejected legacy TokenGenerationRequestEvent without an expected-audience argument.',
+                ['app_version' => '2.7.0']
+            );
+        $listener = $this->createListener($logger);
+        $legacyEvent = new TokenGenerationRequestEvent($this->testClientId, $this->testUserId);
+
+        $listener->handle($legacyEvent);
+
+        $this->assertNull($legacyEvent->getAccessToken());
+        $this->assertNull($legacyEvent->getScope());
+
+        $explicitNullEvent = new TokenGenerationRequestEvent($this->testClientId, $this->testUserId, '', '', null);
+        $listener->handle($explicitNullEvent);
+
+        $this->assertNotNull($explicitNullEvent->getAccessToken());
     }
 
     /**
@@ -545,10 +553,10 @@ class TokenGenerationRequestListenerTest extends \Test\TestCase
         }
     }
 
-    private function configureAppConfig(): void
+    private function configureAppConfig(string $installedVersion = '2.6.3'): void
     {
         $this->appConfig->method('getAppValueString')
-            ->willReturnCallback(function ($key, $default) {
+            ->willReturnCallback(function ($key, $default) use ($installedVersion) {
                 $config = [
                     Application::APP_CONFIG_DEFAULT_EXPIRE_TIME => Application::DEFAULT_EXPIRE_TIME,
                     Application::APP_CONFIG_DEFAULT_REFRESH_EXPIRE_TIME => Application::DEFAULT_REFRESH_EXPIRE_TIME,
@@ -556,9 +564,29 @@ class TokenGenerationRequestListenerTest extends \Test\TestCase
                     'kid' => 'test-kid',
                     'public_key_n' => 'test-n',
                     'public_key_e' => 'test-e',
+                    'installed_version' => $installedVersion,
                 ];
                 return $config[$key] ?? $default;
             });
+    }
+
+    private function createListener(LoggerInterface $logger): TokenGenerationRequestListener
+    {
+        return new TokenGenerationRequestListener(
+            $logger,
+            $this->secureRandom,
+            $this->time,
+            $this->appConfig,
+            $this->accessTokenMapper,
+            $this->jwtGenerator,
+            $this->clientMapper,
+            $this->urlGenerator,
+            $this->groupMapper,
+            $this->groupManager,
+            $this->userManager,
+            Server::get(ScopeCeilingService::class),
+            Server::get(RefreshTokenMapper::class)
+        );
     }
 
     private function setClientAllowedScopes(string $allowedScopes): void

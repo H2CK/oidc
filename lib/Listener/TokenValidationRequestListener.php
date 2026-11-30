@@ -32,6 +32,8 @@ use Psr\Log\LoggerInterface;
  */
 class TokenValidationRequestListener implements IEventListener {
 
+    private const EXPECTED_AUDIENCE_REQUIRED_VERSION = '2.7.0';
+
     public function __construct(
         private LoggerInterface $logger,
         private ITimeFactory $time,
@@ -51,6 +53,25 @@ class TokenValidationRequestListener implements IEventListener {
 
         $event->setIsValid(false);
         $tokenString = $event->getToken();
+        $expectedAudience = $event->getExpectedAudience();
+        if ($expectedAudience === '') {
+            $expectedAudience = null;
+        }
+        if ($expectedAudience === null) {
+            $installedVersion = $this->appConfig->getAppValueString('installed_version', '0.0.0');
+            if (version_compare($installedVersion, self::EXPECTED_AUDIENCE_REQUIRED_VERSION, '>=')) {
+                $this->logger->warning(
+                    'Rejected TokenValidationRequestEvent without an expected audience.',
+                    ['app_version' => $installedVersion]
+                );
+                return;
+            }
+            $this->logger->warning(
+                'TokenValidationRequestEvent without an expected audience is deprecated and will be rejected starting with version '
+                    . self::EXPECTED_AUDIENCE_REQUIRED_VERSION . '.',
+                ['event' => TokenValidationRequestEvent::class]
+            );
+        }
         $this->logger->debug('[TokenValidationRequestListener] received a token validation request event');
 
         $expireTime = (int)$this->appConfig->getAppValueString(Application::APP_CONFIG_DEFAULT_EXPIRE_TIME, Application::DEFAULT_EXPIRE_TIME);
@@ -60,7 +81,11 @@ class TokenValidationRequestListener implements IEventListener {
             $accessToken = $this->accessTokenMapper->getByAccessToken($tokenString);
             $user = $this->userManager->get($accessToken->getUserId());
             $hasExpired = $this->time->getTime() >= $accessToken->getEffectiveExpiresAt($expireTime);
-            if ($hasExpired || $user === null || !$user->isEnabled()) {
+            $client = $this->clientMapper->getByUid($accessToken->getClientId());
+            $resource = trim((string)$accessToken->getResource());
+            $audience = $resource !== '' ? $resource : $client->getClientIdentifier();
+            if ($hasExpired || $user === null || !$user->isEnabled()
+                || ($expectedAudience !== null && $audience !== $expectedAudience)) {
                 $event->setIsValid(false);
             } else {
                 $event->setIsValid(true);
@@ -70,6 +95,8 @@ class TokenValidationRequestListener implements IEventListener {
             return;
         } catch (AccessTokenNotFoundException $e) {
             // proceed checking for an id token
+        } catch (ClientNotFoundException $e) {
+            return;
         }
 
         // Unverified fields select a verification key only; they never authorize.
@@ -98,7 +125,12 @@ class TokenValidationRequestListener implements IEventListener {
             if (count($audiences) > 1 && $authorizedParty === null) {
                 return;
             }
-            $client = $this->clientMapper->getByIdentifier($authorizedParty ?? $audiences[0]);
+            if ($expectedAudience !== null && (!in_array($expectedAudience, $audiences, true)
+                || ($authorizedParty !== null && $authorizedParty !== $expectedAudience))) {
+                return;
+            }
+            $clientIdentifier = $expectedAudience ?? ($authorizedParty ?? $audiences[0]);
+            $client = $this->clientMapper->getByIdentifier($clientIdentifier);
             if ($client === null || ($header['alg'] ?? null) !== $client->getSigningAlg()) {
                 return;
             }
