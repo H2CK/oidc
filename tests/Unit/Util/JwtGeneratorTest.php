@@ -754,8 +754,9 @@ class JwtGeneratorTest extends TestCase {
         $resource = 'http://test.rs.url/';
         $scope = 'openid profile email roles';
 
-        $client = new Client('TEST', 'http://redirect.uri/callback', 'RS256', 'confidential', 'code', 'jwt', false);
+        $client = new Client('TEST', 'http://redirect.uri/callback', 'HS256', 'confidential', 'code', 'jwt', false);
         $client->setClientIdentifier('TESTCLIENTIDENTIFIER');
+        $client->setSecret('client-secret');
         $client->setId(1);
 
         $code = $this->secureRandom->generate(128, ISecureRandom::CHAR_UPPER.ISecureRandom::CHAR_LOWER.ISecureRandom::CHAR_DIGITS);
@@ -812,6 +813,7 @@ class JwtGeneratorTest extends TestCase {
         $this->assertArrayHasKey('auth_time', $decodedJwt, 'Existing JWT access-token behavior must remain unchanged by default.');
         $header = json_decode(base64_decode(strtr(explode('.', $result)[0], '-_', '+/')), true);
         $this->assertSame('at+jwt', $header['typ']);
+        $this->assertSame('RS256', $header['alg']);
         $this->assertSame($issuedAt, $decodedJwt['iat']);
         $accessToken->setAuthTime(null);
         $unknownTimeJwt = $this->generator->generateAccessToken($accessToken, $client, $protocol, $issuer);
@@ -953,12 +955,11 @@ class JwtGeneratorTest extends TestCase {
         JWT::decode($result, JWK::parseKeySet($jwks));
     }
 
-    public function testGenerateBackChannelLogoutTokenHs256(): void
+    public function testGenerateBackChannelLogoutTokenUsesRs256RegardlessOfClientAlgorithm(): void
     {
-        $secret = str_repeat('s', 32);
+        $jwks = $this->configureRsaSigningKey();
         $client = new Client('Back-channel RP', [], 'HS256', 'confidential');
         $client->setClientIdentifier('backchannel-client');
-        $client->setSecret($secret);
 
         $this->urlGenerator->method('getWebroot')->willReturn('/nextcloud');
 
@@ -970,12 +971,12 @@ class JwtGeneratorTest extends TestCase {
             'cloud.example.com'
         );
 
-        [$encodedHeader, $encodedPayload, $encodedSignature] = explode('.', $jwt);
+        [$encodedHeader, $encodedPayload] = explode('.', $jwt);
         $header = $this->decodeJwtPart($encodedHeader);
         $payload = $this->decodeJwtPart($encodedPayload);
 
         $this->assertSame('logout+jwt', $header['typ']);
-        $this->assertSame('HS256', $header['alg']);
+        $this->assertSame('RS256', $header['alg']);
         $this->assertSame('https://cloud.example.com/nextcloud', $payload['iss']);
         $this->assertSame('test-user', $payload['sub']);
         $this->assertSame('backchannel-client', $payload['aud']);
@@ -984,22 +985,16 @@ class JwtGeneratorTest extends TestCase {
         $this->assertNotEmpty($payload['jti']);
         $this->assertArrayHasKey('http://schemas.openid.net/event/backchannel-logout', $payload['events']);
         $this->assertArrayNotHasKey('nonce', $payload);
-
-        $expectedSignature = rtrim(strtr(base64_encode(hash_hmac(
-            'sha256',
-            $encodedHeader . '.' . $encodedPayload,
-            $secret,
-            true
-        )), '+/', '-_'), '=');
-        $this->assertSame($expectedSignature, $encodedSignature);
+        $this->assertSame('test-key-id', $header['kid']);
+        $decoded = (array)JWT::decode($jwt, JWK::parseKeySet($jwks));
+        $this->assertSame('test-user', $decoded['sub']);
     }
 
     public function testGenerateBackChannelLogoutTokenWithoutUserUsesSidOnly(): void
     {
-        $secret = str_repeat('s', 32);
+        $this->configureRsaSigningKey();
         $client = new Client('Back-channel RP', [], 'HS256', 'confidential');
         $client->setClientIdentifier('backchannel-client');
-        $client->setSecret($secret);
 
         $this->urlGenerator->method('getWebroot')->willReturn('/nextcloud');
 
@@ -1020,43 +1015,56 @@ class JwtGeneratorTest extends TestCase {
         $this->assertArrayHasKey('http://schemas.openid.net/event/backchannel-logout', $payload['events']);
     }
 
-    public function testBackChannelLogoutTokenFailsClosedForUnsupportedSigningAlgorithm(): void
+    public function testBackChannelLogoutTokenIgnoresClientSigningAlgorithm(): void
     {
+        $jwks = $this->configureRsaSigningKey();
         $client = new Client('Back-channel RP', [], 'RS256', 'confidential');
         $client->setClientIdentifier('backchannel-client');
         // Client::__construct() historically normalizes non-RS256 values to HS256.
-        // Simulate an invalid value loaded from persisted state explicitly.
+        // Simulate an invalid value loaded from persisted state explicitly. Logout
+        // Token signing does not use this ID-token-specific setting.
         $client->setSigningAlg('ES256');
         $this->urlGenerator->method('getWebroot')->willReturn('/nextcloud');
 
-        $this->expectException(JwtCreationErrorException::class);
-        $this->expectExceptionMessage('Only RS256 and HS256 are supported');
-
-        $this->generator->generateLogoutToken(
+        $jwt = $this->generator->generateLogoutToken(
             $client,
             'test-user',
             'session-id-123',
             'https',
             'cloud.example.com'
         );
+
+        $header = $this->decodeJwtPart(explode('.', $jwt)[0]);
+        $this->assertSame('RS256', $header['alg']);
+        $decoded = (array)JWT::decode($jwt, JWK::parseKeySet($jwks));
+        $this->assertSame('test-user', $decoded['sub']);
     }
 
-    public function testBackChannelLogoutTokenWithMissingHs256SecretFailsWithJwtCreationError(): void
+    private function configureRsaSigningKey(): array
     {
-        $client = new Client('Back-channel RP', [], 'HS256', 'confidential');
-        $client->setClientIdentifier('backchannel-client');
-        $this->urlGenerator->method('getWebroot')->willReturn('/nextcloud');
+        $keyPair = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        $privateKey = '';
+        openssl_pkey_export($keyPair, $privateKey);
+        $keyDetails = openssl_pkey_get_details($keyPair);
 
-        $this->expectException(JwtCreationErrorException::class);
-        $this->expectExceptionMessage('HS256 signing requires a non-empty client secret');
+        $this->appConfig
+            ->method('getAppValueString')
+            ->willReturnCallback(static fn ($key, $default = ''): string => $key === 'kid' ? 'test-key-id' : $default);
+        $this->credentialsManager
+            ->method('retrieve')
+            ->willReturn($privateKey);
 
-        $this->generator->generateLogoutToken(
-            $client,
-            'test-user',
-            'session-id-123',
-            'https',
-            'cloud.example.com'
-        );
+        return [
+            'keys' => [[
+                'kty' => 'RSA',
+                'use' => 'sig',
+                'key_ops' => ['verify'],
+                'alg' => 'RS256',
+                'kid' => 'test-key-id',
+                'n' => JWT::urlsafeB64Encode($keyDetails['rsa']['n']),
+                'e' => JWT::urlsafeB64Encode($keyDetails['rsa']['e']),
+            ]],
+        ];
     }
 
     private function decodeJwtPart(string $part): array

@@ -514,31 +514,20 @@ class JwtGenerator
         }
 
         $base64UrlPayload = $this->base64UrlEncode($encodedPayload);
-        $signingAlg = $this->getSupportedSigningAlgorithm($client);
-
-        if ($signingAlg === 'HS256') {
-            $header = json_encode(['typ' => 'logout+jwt', 'alg' => 'HS256']);
-            if ($header === false) {
-                throw new JwtCreationErrorException('Could not encode Back-Channel Logout Token header.');
-            }
-            $base64UrlHeader = $this->base64UrlEncode($header);
-            $signature = hash_hmac('sha256', $base64UrlHeader . '.' . $base64UrlPayload, $this->getHmacSigningSecret($client), true);
-        } else {
-            $kid = $this->appConfig->getAppValueString('kid');
-            $header = json_encode(['typ' => 'logout+jwt', 'alg' => 'RS256', 'kid' => $kid]);
-            if ($header === false) {
-                throw new JwtCreationErrorException('Could not encode Back-Channel Logout Token header.');
-            }
-            $base64UrlHeader = $this->base64UrlEncode($header);
-            $signature = '';
-            if (!openssl_sign(
-                $base64UrlHeader . '.' . $base64UrlPayload,
-                $signature,
-                $this->credentialService->getPrivateKey(),
-                'sha256WithRSAEncryption'
-            )) {
-                throw new JwtCreationErrorException('Could not sign Back-Channel Logout Token.');
-            }
+        $kid = $this->appConfig->getAppValueString('kid');
+        $header = json_encode(['typ' => 'logout+jwt', 'alg' => 'RS256', 'kid' => $kid]);
+        if ($header === false) {
+            throw new JwtCreationErrorException('Could not encode Back-Channel Logout Token header.');
+        }
+        $base64UrlHeader = $this->base64UrlEncode($header);
+        $signature = '';
+        if (!openssl_sign(
+            $base64UrlHeader . '.' . $base64UrlPayload,
+            $signature,
+            $this->credentialService->getPrivateKey(),
+            'sha256WithRSAEncryption'
+        )) {
+            throw new JwtCreationErrorException('Could not sign Back-Channel Logout Token.');
         }
 
         return $base64UrlHeader . '.' . $base64UrlPayload . '.' . $this->base64UrlEncode($signature);
@@ -806,22 +795,14 @@ class JwtGenerator
         $base64UrlHeader = '';
         $base64UrlSignature = '';
 
-        $signing_alg = $this->getSupportedSigningAlgorithm($client); // HS256 or RS256
-        if ($signing_alg === 'HS256') {
-            $header = json_encode(['typ' => 'at+jwt', 'alg' => $signing_alg]);
-            $base64UrlHeader = str_replace(['+', '/', '='], ['-', '_', ''], base64_encode($header));
-            $signature = hash_hmac('sha256', $base64UrlHeader . "." . $base64UrlPayload, $this->getHmacSigningSecret($client), true);
-            $base64UrlSignature = str_replace(['+', '/', '='], ['-', '_', ''], base64_encode($signature));
-        } else {
-            $kid = $this->appConfig->getAppValueString('kid');
-            $header = json_encode(['typ' => 'at+jwt', 'alg' => 'RS256', 'kid' => $kid]);
-            $base64UrlHeader = str_replace(['+', '/', '='], ['-', '_', ''], base64_encode($header));
-            $signature = '';
-            if (!openssl_sign("$base64UrlHeader.$base64UrlPayload", $signature, $this->credentialService->getPrivateKey(), 'sha256WithRSAEncryption')) {
-                throw new JwtCreationErrorException('Could not sign JWT with RS256.');
-            }
-            $base64UrlSignature = str_replace(['+', '/', '='], ['-', '_', ''], base64_encode($signature));
+        $kid = $this->appConfig->getAppValueString('kid');
+        $header = json_encode(['typ' => 'at+jwt', 'alg' => 'RS256', 'kid' => $kid]);
+        $base64UrlHeader = str_replace(['+', '/', '='], ['-', '_', ''], base64_encode($header));
+        $signature = '';
+        if (!openssl_sign("$base64UrlHeader.$base64UrlPayload", $signature, $this->credentialService->getPrivateKey(), 'sha256WithRSAEncryption')) {
+            throw new JwtCreationErrorException('Could not sign JWT with RS256.');
         }
+        $base64UrlSignature = str_replace(['+', '/', '='], ['-', '_', ''], base64_encode($signature));
 
         $jwt = "$base64UrlHeader.$base64UrlPayload.$base64UrlSignature";
 
