@@ -2,11 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [2.6.4] - 2026-11-30
 
 ### Fixed
 
-- Select the current dynamic registration token deterministically when creation timestamps match, reject superseded tokens without an expiry, and remove stale and orphaned registration-token rows during cleanup and client deletion.
+- Select the current dynamic registration token deterministically when creation timestamps match, reject superseded tokens without an expiry, and remove stale and orphaned registration-token rows during cleanup and client deletion ([#773](https://github.com/H2CK/oidc/pull/773)).
+- Improve JWT access-token signing and audience validation for token generation and validation events ([#774](https://github.com/H2CK/oidc/pull/774), [#775](https://github.com/H2CK/oidc/pull/775)).
+
+### Changed
+
+- Refine user information restriction handling and related tests ([#772](https://github.com/H2CK/oidc/pull/772)).
+- Updated dependencies ([#764](https://github.com/H2CK/oidc/pull/764), [#765](https://github.com/H2CK/oidc/pull/765), [#766](https://github.com/H2CK/oidc/pull/766), [#768](https://github.com/H2CK/oidc/pull/768), [#770](https://github.com/H2CK/oidc/pull/770), [#771](https://github.com/H2CK/oidc/pull/771)).
+- Updated translations.
 
 ## [2.6.3] - 2026-11-16
 
