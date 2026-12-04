@@ -67,7 +67,7 @@
     "The claim value will be an array of group IDs of the groups the user is in." : "Der Claim-Wert ist ein Array von Gruppen-IDs der Gruppen, in denen sich der Benutzer befindet.",
     "The claim value will be an array of display names of the groups the user is in." : "Der Claim-Wert ist ein Array von Anzeigenamen der Gruppen, in denen sich der Benutzer befindet.",
     "The claim value will be a string of a language/locale according to ISO 639-1 codes." : "Der Claim-Wert ist eine Zeichenfolge, die eine Sprache bzw. eine Ländereinstellung gemäß den ISO 639-1-Codes angibt.",
-    "The claim value will be an integer that indicates the first day of the week (0=sunday, 1=monday, ...)." : "Der Claim-Wert ist eine ganze Zahl, die den ersten Tag der Woche angibt (0 = Sonntag, 1 = Montag, …).",
+    "The claim value will be an integer that indicates the first day of the week (0=sunday, 1=monday, ...)." : "Der Claim-Wert ist eine ganze Zahl, die den ersten Tag der Woche angibt (0 = Sonntag, 1 = Montag, …).",
     "The claim value will be a string of an IANA identifier." : "Der Claim-Wert ist eine Zeichenfolge mit einem IANA-Identifikator.",
     "Name is required" : "Name ist erforderlich",
     "Scope is required" : "Bereich ist erforderlich",
