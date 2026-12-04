@@ -744,7 +744,7 @@ class AuthorizationService
             }
         } catch (JwtCreationErrorException $e) {
             $params = [
-                'message' => $this->l->t('A failure during JWT creation occured. Please inform the administrator of your client.'),
+                'message' => $this->l->t('A failure during JWT creation occurred. Please inform the administrator of your client.'),
             ];
             $this->logger->notice('Client ' . $client_id . ' is not authorized to connect, due to failure during JWT creation.');
             return $this->createHtmlErrorResponse(

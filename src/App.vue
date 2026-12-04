@@ -198,7 +198,7 @@
 							v-model="editClient.emailRegex"
 							:label="t('oidc', 'Email Selection')"
 							placeholder=".*@domain.tld"
-							:helper-text="t('oidc', 'Usually the primary email address is used during OpenID control flows. If you wish to use other email adresses (defined as secondary email address in personal settings) you could define a regular expression for selecting the used email address. E.g. .*@domain.tld')"
+							:helper-text="t('oidc', 'Usually the primary email address is used during OpenID control flows. If you wish to use other email addresses (defined as secondary email address in personal settings) you could define a regular expression for selecting the used email address. E.g. .*@domain.tld')"
 							type="text" />
 						<NcTextField id="resourceUrl"
 							v-model="editClient.resourceUrl"
@@ -518,7 +518,7 @@
 								{{ t('oidc', 'Select scope claim inclusion behavior') }}
 							</option>
 							<option value="false">
-								{{ t('oidc', 'OIDC Compliant (requires explict request of claims for ID token)') }}
+								{{ t('oidc', 'OIDC Compliant (requires explicit request of claims for ID token)') }}
 							</option>
 							<option value="true">
 								{{ t('oidc', 'Always include scope claims') }}

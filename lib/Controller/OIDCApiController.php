@@ -784,10 +784,10 @@ class OIDCApiController extends ApiController {
         try {
             $accessToken->setAccessToken($this->jwtGenerator->generateAccessToken($accessToken, $client, $this->request->getServerProtocol(), $this->request->getServerHost()));
         } catch (JwtCreationErrorException $e) {
-            $this->logger->info('An error occured during creation of JWT.');
+            $this->logger->info('An error occurred during creation of JWT.');
             return new JSONResponse([
                 'error' => 'server_error',
-                'error_description' => 'An error occured during creation of JWT.',
+                'error_description' => 'An error occurred during creation of JWT.',
             ], Http::STATUS_INTERNAL_SERVER_ERROR);
         }
         $jwt = null;
