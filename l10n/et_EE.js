@@ -29,7 +29,6 @@ OC.L10N.register(
     "Unknown client." : "Tundmatu klient.",
     "Authorization request is missing a redirect URI." : "Autoriseerimispäringust on puudu edasisuunamise URI.",
     "The user is not a member of the groups defined for the client. You are not allowed to retrieve a login token." : "Kasutaja selle kliendi jaoks määratud gruppide liige. Sa ei saa sisselogimiseks mõeldud tunnusluba kasutada.",
-    "A failure during JWT creation occured. Please inform the administrator of your client." : "JWT tunnusloa loomisel tekkis viga. Palun teavita sellest oma teenuse peakasutajat.",
     "Your client is not authorized to connect. Please inform the administrator of your client." : "Su klient ei ole ühenduseks autoriseeritud. Palun teavita oma kliendi administraatorit.",
     "Your client is expired. Please inform the administrator of your client." : "Sinu klient on aegunud. Palun teavita oma kliendi administraatorit.",
     "Too many authorization requests. Please try again later." : "Liiga palju autentimispäringuid. Palun proovi hiljem uuesti.",
