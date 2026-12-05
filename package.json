@@ -53,7 +53,7 @@
 		"@nextcloud/stylelint-config": "^3.2.2",
 		"@nextcloud/webpack-vue-config": "^7.0.4",
 		"@vue/compiler-sfc": "^3.5.45",
-		"eslint": "10.15.0"
+		"eslint": "10.16.0"
 	},
 	"allowScripts": {
 		"@nextcloud/webpack-vue-config@7.1.0": true,
