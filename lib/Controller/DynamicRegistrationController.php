@@ -306,8 +306,8 @@ class DynamicRegistrationController extends ApiController
         // Validate and set scope if provided
         if ($scope !== null) {
             $scope = trim($scope);
-            if (strlen($scope) > 512) {
-                return new JSONResponse(['error' => 'invalid_scope', 'error_description' => 'Scope exceeds 512 bytes.'], Http::STATUS_BAD_REQUEST);
+            if (strlen($scope) > Application::MAX_SCOPE_LENGTH) {
+                return new JSONResponse(['error' => 'invalid_scope', 'error_description' => 'Scope exceeds ' . Application::MAX_SCOPE_LENGTH . ' bytes.'], Http::STATUS_BAD_REQUEST);
             }
             // RFC 6749 scope-token: printable ASCII except DQUOTE and
             // backslash, with one SP separating non-empty tokens.
@@ -325,7 +325,7 @@ class DynamicRegistrationController extends ApiController
         if ($resource_url !== null) {
 
             // Enforce 512 character limit (matching database schema)
-            if (strlen($resource_url) > 512) {
+            if (strlen($resource_url) > Application::MAX_SCOPE_LENGTH) {
                 $this->logger->info('Resource URL exceeds 512 character limit during dynamic client registration.');
                 return new JSONResponse([
                     'error' => 'invalid_resource_url',
@@ -950,8 +950,8 @@ class DynamicRegistrationController extends ApiController
         // Validate and set scope if provided
         if ($scope !== null) {
             $scope = trim($scope);
-            if (strlen($scope) > 512) {
-                return new JSONResponse(['error' => 'invalid_scope', 'error_description' => 'Scope exceeds 512 bytes.'], Http::STATUS_BAD_REQUEST);
+            if (strlen($scope) > Application::MAX_SCOPE_LENGTH) {
+                return new JSONResponse(['error' => 'invalid_scope', 'error_description' => 'Scope exceeds ' . Application::MAX_SCOPE_LENGTH . ' bytes.'], Http::STATUS_BAD_REQUEST);
             }
             // Apply the same RFC 6749 scope-token grammar as registration:
             // printable ASCII except DQUOTE and backslash, separated by one SP.

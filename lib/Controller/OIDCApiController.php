@@ -645,7 +645,7 @@ class OIDCApiController extends ApiController {
             $accessToken->setScope($refreshGrantScope);
         }
         if ($grant_type === 'refresh_token' && $scope !== null) {
-            if (strlen($scope) > 512 || !preg_match('/^[\x21\x23-\x5B\x5D-\x7E]+(?: [\x21\x23-\x5B\x5D-\x7E]+)*$/D', $scope)) {
+            if (strlen($scope) > Application::MAX_SCOPE_LENGTH || !preg_match('/^[\x21\x23-\x5B\x5D-\x7E]+(?: [\x21\x23-\x5B\x5D-\x7E]+)*$/D', $scope)) {
                 return new JSONResponse(['error' => 'invalid_scope'], Http::STATUS_BAD_REQUEST);
             }
             $requestedScopes = preg_split('/\s+/', trim($scope), -1, PREG_SPLIT_NO_EMPTY) ?: [];

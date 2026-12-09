@@ -82,7 +82,7 @@ class TokenGenerationRequestListener implements IEventListener {
             $scopes .= " " . $extraScopes;
         }
         // Scope tokens are ASCII and must fit the persisted grant unchanged.
-        if (strlen($scopes) > 512 || preg_match('/^[\x21\x23-\x5B\x5D-\x7E]+(?: [\x21\x23-\x5B\x5D-\x7E]+)*$/D', $scopes) !== 1) {
+        if (strlen($scopes) > Application::MAX_SCOPE_LENGTH || preg_match('/^[\x21\x23-\x5B\x5D-\x7E]+(?: [\x21\x23-\x5B\x5D-\x7E]+)*$/D', $scopes) !== 1) {
             $this->logger->warning('[TokenGenerationRequestListener] Invalid or oversized scope request');
             return;
         }

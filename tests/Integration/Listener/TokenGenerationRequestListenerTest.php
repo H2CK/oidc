@@ -733,7 +733,7 @@ class TokenGenerationRequestListenerTest extends \Test\TestCase
 
     public function testInvalidOrOversizedEventScopeDoesNotMintTokens(): void {
         $this->configureAppConfig();
-        foreach (["notes.read\nnotes.write", str_repeat('a', 512)] as $extraScopes) {
+        foreach (["notes.read\nnotes.write", str_repeat('a', Application::MAX_SCOPE_LENGTH)] as $extraScopes) {
             $event = new TokenGenerationRequestEvent($this->testClientId, $this->testUserId, $extraScopes, '', $this->testClientId);
             $this->listener->handle($event);
             $this->assertNull($event->getAccessToken());

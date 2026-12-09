@@ -293,7 +293,7 @@ class DeviceAuthorizationController extends Controller {
 						preg_split('/ +/', trim($oldScope), -1, PREG_SPLIT_NO_EMPTY) ?: [],
 						preg_split('/ +/', trim($scope), -1, PREG_SPLIT_NO_EMPTY) ?: []
 					)));
-					if (strlen($combined) > 512) {
+					if (strlen($combined) > Application::MAX_SCOPE_LENGTH) {
 						return new JSONResponse(['error' => 'invalid_scope', 'error_description' => 'Too many combined permissions. Revoke this application and try again.'], Http::STATUS_BAD_REQUEST);
 					}
 				}
@@ -405,7 +405,7 @@ class DeviceAuthorizationController extends Controller {
 		$scopeValue = ($scope === null || trim($scope) === '')
 			? Application::DEFAULT_SCOPE
 			: $scope;
-		if (strlen($scopeValue) > 512 || !preg_match('/^[\x21\x23-\x5B\x5D-\x7E]+(?: [\x21\x23-\x5B\x5D-\x7E]+)*$/D', $scopeValue)) {
+		if (strlen($scopeValue) > Application::MAX_SCOPE_LENGTH || !preg_match('/^[\x21\x23-\x5B\x5D-\x7E]+(?: [\x21\x23-\x5B\x5D-\x7E]+)*$/D', $scopeValue)) {
 			return $this->oauthError('invalid_scope', 'Invalid or oversized scope.');
 		}
 		$requested = preg_split('/\s+/', trim($scopeValue), -1, PREG_SPLIT_NO_EMPTY);
@@ -415,8 +415,8 @@ class DeviceAuthorizationController extends Controller {
 			return $this->oauthError('invalid_scope', 'One or more requested scopes are not allowed for this client.');
 		}
 		$normalized = implode(' ', $requested);
-		if (strlen($normalized) > 512 || !preg_match('/^[\x21\x23-\x5B\x5D-\x7E]+(?: [\x21\x23-\x5B\x5D-\x7E]+)*$/D', $normalized)) {
-			return $this->oauthError('invalid_scope', 'Scope must contain valid, complete OAuth scope tokens of at most 512 bytes.');
+		if (strlen($normalized) > Application::MAX_SCOPE_LENGTH || !preg_match('/^[\x21\x23-\x5B\x5D-\x7E]+(?: [\x21\x23-\x5B\x5D-\x7E]+)*$/D', $normalized)) {
+			return $this->oauthError('invalid_scope', 'Scope must contain valid, complete OAuth scope tokens of at most ' . Application::MAX_SCOPE_LENGTH . ' bytes.');
 		}
 		return $normalized;
 	}
@@ -461,7 +461,7 @@ class DeviceAuthorizationController extends Controller {
 		$granted = $merge($validExisting ? $existingConsent->getScopesGranted() : '');
 		$requested = $merge($validExisting ? ($existingConsent->getScopesRequested() ?? $existingConsent->getScopesGranted()) : '');
 		// Preserve complete scope tokens; do not truncate a merged permission set.
-		if (strlen($granted) > 512 || strlen($requested) > 512) {
+		if (strlen($granted) > Application::MAX_SCOPE_LENGTH || strlen($requested) > Application::MAX_SCOPE_LENGTH) {
 			throw new \InvalidArgumentException('The combined consent scope exceeds the storage limit.');
 		}
 		$consent->setScopesGranted($granted);

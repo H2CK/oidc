@@ -42,8 +42,8 @@ class OIDCSet extends Command {
             return Command::FAILURE;
         }
         $scopes = implode(' ', preg_split('/\s+/', trim((string)$input->getArgument('scopes')), -1, PREG_SPLIT_NO_EMPTY) ?: []);
-        if (strlen($scopes) > 512) {
-            $output->writeln('<error>Scopes must not exceed 512 characters.</error>');
+        if (strlen($scopes) > Application::MAX_SCOPE_LENGTH) {
+            $output->writeln('<error>Scopes must not exceed ' . Application::MAX_SCOPE_LENGTH . ' characters.</error>');
             return Command::FAILURE;
         }
         $this->groupScopeMapper->upsert($groupId, $scopes);

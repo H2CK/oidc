@@ -217,6 +217,12 @@ class OIDCCreate extends Command
                 throw new CliException('Token Exchange cannot be enabled for public clients.');
             }
 
+            foreach (['allowed_scopes', 'tex_allowed_scopes'] as $option) {
+                if (strlen((string)$input->getOption($option)) > Application::MAX_SCOPE_LENGTH) {
+                    throw new CliException("--$option exceeds the maximum length of " . Application::MAX_SCOPE_LENGTH . ' characters.');
+                }
+            }
+
             // create new client
             $client = new Client(
                 $input->getArgument('name'),
