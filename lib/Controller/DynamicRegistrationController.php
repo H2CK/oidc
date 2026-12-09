@@ -325,7 +325,7 @@ class DynamicRegistrationController extends ApiController
         if ($resource_url !== null) {
 
             // Enforce 512 character limit (matching database schema)
-            if (strlen($resource_url) > Application::MAX_SCOPE_LENGTH) {
+            if (strlen($resource_url) > 512) {
                 $this->logger->info('Resource URL exceeds 512 character limit during dynamic client registration.');
                 return new JSONResponse([
                     'error' => 'invalid_resource_url',

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.5] - Unreleased
+
+### Changed
+
+- Store scope lists as `TEXT` instead of `VARCHAR(512)` and raise the scope length limit from 512 to 4096 characters for client allowed scopes, authorization and consent, dynamic client registration, the device flow, token events and per-group scope ceilings. Over-long scopes are now rejected with a length error instead of being truncated or reported as invalid characters, and `occ oidc:create` checks the length of `--allowed_scopes` and `--tex_allowed_scopes` ([#782](https://github.com/H2CK/oidc/issues/782), [#783](https://github.com/H2CK/oidc/pull/783)).
+
 ## [2.6.4] - 2026-11-30
 
 ### Fixed
