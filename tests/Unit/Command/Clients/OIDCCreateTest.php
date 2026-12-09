@@ -97,6 +97,33 @@ class OIDCCreateTest extends TestCase
         );
     }
 
+    public function testExecuteAcceptsAllowedScopesLongerThanOldColumnLimit(): void
+    {
+        $scopes = trim(str_repeat('app.read app.write ', 30)); // 569 characters
+        $statusCode = (new CommandTester($this->command))->execute([
+            'name' => 'Test Client',
+            'redirect_uris' => ['https://local.lo/callback'],
+            '--allowed_scopes' => $scopes,
+        ]);
+
+        $this->assertSame(Command::SUCCESS, $statusCode);
+    }
+
+    public function testExecuteRejectsAllowedScopesOverLimit(): void
+    {
+        $this->clientMapper->expects($this->never())->method('insert');
+        $tester = new CommandTester($this->command);
+
+        $statusCode = $tester->execute([
+            'name' => 'Test Client',
+            'redirect_uris' => ['https://local.lo/callback'],
+            '--allowed_scopes' => str_repeat('a', Application::MAX_SCOPE_LENGTH + 1),
+        ]);
+
+        $this->assertSame(Command::FAILURE, $statusCode);
+        $this->assertStringContainsString('--allowed_scopes exceeds the maximum length', $tester->getDisplay());
+    }
+
     public function testExecuteSetsTexOptionsAndCreatesTargets(): void
     {
         $client = null;

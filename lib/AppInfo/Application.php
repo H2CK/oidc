@@ -32,6 +32,8 @@ class Application extends App implements IBootstrap
     public const APP_ID = 'oidc';
 
     public const DEFAULT_SCOPE = 'openid';
+    // Space-delimited scope lists are stored as TEXT; this bounds request, URL and JWT size.
+    public const MAX_SCOPE_LENGTH = 4096;
     public const DEFAULT_EXPIRE_TIME = '900';
     public const AUTHORIZATION_CODE_LIFETIME = 600;
     public const DEFAULT_REFRESH_EXPIRE_TIME = '900';

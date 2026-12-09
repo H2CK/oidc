@@ -311,7 +311,7 @@ class ConsentController extends Controller {
             return new JSONResponse(['error' => 'Invalid scopes format'], Http::STATUS_BAD_REQUEST);
         }
         $scopes = array_values(array_unique($scopes));
-        if (strlen(implode(' ', $scopes)) > 512) {
+        if (strlen(implode(' ', $scopes)) > Application::MAX_SCOPE_LENGTH) {
             return new JSONResponse(['error' => 'Scope is too long'], Http::STATUS_BAD_REQUEST);
         }
         try {
@@ -327,7 +327,7 @@ class ConsentController extends Controller {
         if (in_array('openid', $requested, true) && !in_array('openid', $scopes, true)) {
             $scopes[] = 'openid';
         }
-        if (strlen(implode(' ', $scopes)) > 512) {
+        if (strlen(implode(' ', $scopes)) > Application::MAX_SCOPE_LENGTH) {
             return new JSONResponse(['error' => 'Scope is too long'], Http::STATUS_BAD_REQUEST);
         }
         $allowed = preg_split('/ +/', trim($client->getAllowedScopes() ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];

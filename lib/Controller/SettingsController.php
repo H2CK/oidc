@@ -275,7 +275,10 @@ class SettingsController extends Controller
         }
         if (array_key_exists('allowedScopes', $params)) {
             $allowedScopes = trim((string)$params['allowedScopes']);
-            if (!preg_match('/^[a-zA-Z0-9 _:\.\/-]{0,512}$/u', $allowedScopes)) {
+            if (strlen($allowedScopes) > Application::MAX_SCOPE_LENGTH) {
+                return new JSONResponse(['error' => 'Scope exceeds ' . Application::MAX_SCOPE_LENGTH . ' characters.'], Http::STATUS_BAD_REQUEST);
+            }
+            if (!preg_match('/^[a-zA-Z0-9 _:\.\/-]*$/u', $allowedScopes)) {
                 return new JSONResponse(['error' => 'Scope contains invalid characters.'], Http::STATUS_BAD_REQUEST);
             }
             $client->setAllowedScopes($allowedScopes);
@@ -407,7 +410,10 @@ class SettingsController extends Controller
         }
         if (array_key_exists('texAllowedScopes', $params)) {
             $texAllowedScopes = trim((string)$params['texAllowedScopes']);
-            if (!preg_match('/^[a-zA-Z0-9 _:\.\/-]{0,512}$/u', $texAllowedScopes)) {
+            if (strlen($texAllowedScopes) > Application::MAX_SCOPE_LENGTH) {
+                return new JSONResponse(['error' => 'Token Exchange scope exceeds ' . Application::MAX_SCOPE_LENGTH . ' characters.'], Http::STATUS_BAD_REQUEST);
+            }
+            if (!preg_match('/^[a-zA-Z0-9 _:\.\/-]*$/u', $texAllowedScopes)) {
                 return new JSONResponse(['error' => 'Token Exchange scope contains invalid characters.'], Http::STATUS_BAD_REQUEST);
             }
             $client->setTexAllowedScopes($texAllowedScopes === '' ? null : $texAllowedScopes);
@@ -535,7 +541,9 @@ class SettingsController extends Controller
         ): JSONResponse
     {
         $allowedScopes = trim($allowedScopes);
-        $allowedScopes = mb_substr($allowedScopes, 0, 512);
+        if (strlen($allowedScopes) > Application::MAX_SCOPE_LENGTH) {
+            return new JSONResponse(['error' => 'Scope exceeds ' . Application::MAX_SCOPE_LENGTH . ' characters.'], Http::STATUS_BAD_REQUEST);
+        }
         // RFC 6749 allows most printable ASCII except space (used as separator), backslash, and double-quote
         // Commonly used characters: letters, numbers, underscore, hyphen, colon, period, forward slash
         if (!preg_match('/^[a-zA-Z0-9 _:\.\/-]*$/u', $allowedScopes)) {
@@ -1118,8 +1126,8 @@ class SettingsController extends Controller
             return new JSONResponse(['message' => 'Group does not exist'], Http::STATUS_BAD_REQUEST);
         }
         $scopes = implode(' ', preg_split('/\s+/', trim($scopes), -1, PREG_SPLIT_NO_EMPTY) ?: []);
-        if (strlen($scopes) > 512) {
-            return new JSONResponse(['message' => 'Scopes must not exceed 512 characters'], Http::STATUS_BAD_REQUEST);
+        if (strlen($scopes) > Application::MAX_SCOPE_LENGTH) {
+            return new JSONResponse(['message' => 'Scopes must not exceed ' . Application::MAX_SCOPE_LENGTH . ' characters'], Http::STATUS_BAD_REQUEST);
         }
         $mapper = Server::get(GroupScopeMapper::class);
         $mapper->upsert($groupId, $scopes);

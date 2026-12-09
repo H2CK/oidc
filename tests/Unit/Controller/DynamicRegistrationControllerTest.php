@@ -11,6 +11,7 @@ use OC\Security\Ip\BruteforceAllowList;
 use OC\Security\Ip\Factory;
 use OC\Security\Bruteforce\Backend\IBackend;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCA\OIDCIdentityProvider\AppInfo\Application;
 use OCA\OIDCIdentityProvider\Db\ClientMapper;
 use OCA\OIDCIdentityProvider\Db\AccessTokenMapper;
 use OCA\OIDCIdentityProvider\Db\RedirectUriMapper;
@@ -886,8 +887,7 @@ class DynamicRegistrationControllerTest extends TestCase {
             ->method('generateToken')
             ->willReturn($registrationToken);
 
-        // Create a scope longer than 512 characters
-        $longScope = str_repeat('scope ', 100); // This creates a 600 character string
+        $longScope = str_repeat('scope ', intdiv(Application::MAX_SCOPE_LENGTH, 6) + 1);
 
         $result = $this->controller->registerClient(
             ['https://test.org/redirect'],
@@ -900,6 +900,33 @@ class DynamicRegistrationControllerTest extends TestCase {
 
         $this->assertEquals(Http::STATUS_BAD_REQUEST, $result->getStatus());
         $this->assertSame('invalid_scope', $result->getData()['error']);
+    }
+
+    public function testResourceUrlKeepsItsOwnLengthLimit() {
+        $this->appConfig
+            ->method('getAppValueString')
+            ->willReturnMap([
+                ['dynamic_client_registration', 'false', 'true'],
+                ['client_expire_time', '3600', '3600'],
+                ['default_token_type', 'opaque', 'opaque']
+            ]);
+        $this->clientMapper->method('getNumDcrClients')->willReturn(50);
+        $this->clientMapper->expects($this->never())->method('insertDynamicClient');
+
+        $result = $this->controller->registerClient(
+            ['https://test.org/redirect'],
+            'TEST-CLIENT',
+            'RS256',
+            ['code'],
+            'web',
+            'openid',
+            null,
+            'https://api.example/' . str_repeat('a', 500) // 520 characters, under MAX_SCOPE_LENGTH
+        );
+
+        $this->assertEquals(Http::STATUS_BAD_REQUEST, $result->getStatus());
+        $this->assertSame('invalid_resource_url', $result->getData()['error']);
+        $this->assertSame('Resource URL exceeds maximum length of 512 characters.', $result->getData()['error_description']);
     }
 
 }

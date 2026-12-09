@@ -32,7 +32,6 @@ use JsonSerializable;
  * @method void setIssuedAt(int $issuedAt)
  * @method string getTokenType()
  * @method void setTokenType(string $tokenType)
- * @method string getAllowedScopes()
  * @method void setAllowedScopes(string $allowedScopes)
  * @method string getEmailRegex()
  * @method void setEmailRegex(string $emailRegex)
@@ -165,6 +164,11 @@ class Client extends Entity implements JsonSerializable {
         $this->setApplicationType($applicationType);
         $this->setTokenEndpointAuthMethod($tokenEndpointAuthMethod);
 
+    }
+
+    // The TEXT column has no default, so rows can hold NULL; empty means no limit.
+    public function getAllowedScopes(): string {
+        return $this->allowedScopes ?? '';
     }
 
     public function getBackchannelLogoutSessionRequired(): bool {

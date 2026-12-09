@@ -282,7 +282,7 @@ class AuthorizationService
         } catch (\InvalidArgumentException) {
             return $this->authorizationError($parameters, 'invalid_target', 'The requested resource is not approved.');
         }
-        if (strlen($scope) > 512 || !preg_match('/^[\x21\x23-\x5B\x5D-\x7E]+(?: [\x21\x23-\x5B\x5D-\x7E]+)*$/D', $scope)) {
+        if (strlen($scope) > Application::MAX_SCOPE_LENGTH || !preg_match('/^[\x21\x23-\x5B\x5D-\x7E]+(?: [\x21\x23-\x5B\x5D-\x7E]+)*$/D', $scope)) {
             return $this->authorizationError($parameters, 'invalid_scope', 'Invalid or oversized scope.');
         }
         $oidcRequested = in_array('openid', $this->splitScopes($scope), true);
@@ -295,7 +295,7 @@ class AuthorizationService
             return $this->authorizationError($parameters, 'invalid_request', 'Invalid claims parameter.');
         }
         $scope = ClaimPolicyService::expandScopes($scope, $requestedIdTokenClaims, $requestedUserinfoClaims);
-        if (strlen($scope) > 512) {
+        if (strlen($scope) > Application::MAX_SCOPE_LENGTH) {
             return $this->authorizationError($parameters, 'invalid_scope', 'Requested claim permissions exceed the scope limit.');
         }
         $scope = $this->scopeCeiling->filterByAllowedScopes($scope, $client->getAllowedScopes() ?? '');
@@ -698,7 +698,7 @@ class AuthorizationService
         $accessToken->setClientId($client->getId());
         $accessToken->setUserId($uid);
         $accessToken->setHashedCode(hash('sha512', $code));
-        $accessToken->setScope(substr($scope, 0, 512));
+        $accessToken->setScope($scope);
         if ($resource === null) {
             $accessToken->setResource(null);
         } else {
