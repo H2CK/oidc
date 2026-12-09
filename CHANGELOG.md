@@ -2,11 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
-## [2.6.5] - Unreleased
+## [2.6.5] - 2026-12-09
+
+### Fixed
+
+- Correct spelling mistakes in user-facing strings ([#776](https://github.com/H2CK/oidc/pull/776)).
 
 ### Changed
 
-- Store scope lists as `TEXT` instead of `VARCHAR(512)` and raise the scope length limit from 512 to 4096 characters for client allowed scopes, authorization and consent, dynamic client registration, the device flow, token events and per-group scope ceilings. Over-long scopes are now rejected with a length error instead of being truncated or reported as invalid characters, and `occ oidc:create` checks the length of `--allowed_scopes` and `--tex_allowed_scopes` ([#782](https://github.com/H2CK/oidc/issues/782), [#783](https://github.com/H2CK/oidc/pull/783)).
+- Store scope lists as `TEXT` instead of `VARCHAR(512)` and raise the scope length limit from 512 to 4096 characters. The database migration updates allowed client scopes, access and refresh token scopes, consent scopes, device-code scopes, and group scopes. Over-long values are rejected with a length error instead of being truncated or reported as invalid characters; `occ oidc:create` validates `--allowed_scopes` and `--tex_allowed_scopes`, and settings and dynamic registration APIs apply the same limit ([#782](https://github.com/H2CK/oidc/issues/782), [#783](https://github.com/H2CK/oidc/pull/783)).
+- Update `http-proxy-middleware` to 4.2.2 ([#777](https://github.com/H2CK/oidc/pull/777)).
+- Update `@babel/core` to 8.1.4 ([#778](https://github.com/H2CK/oidc/pull/778)).
+- Update `@babel/preset-env` to 8.1.4 ([#779](https://github.com/H2CK/oidc/pull/779)).
+- Update ESLint to 10.16.0 ([#780](https://github.com/H2CK/oidc/pull/780)).
+- Update transitive dependencies `cross-spawn` to 7.1.2, `dompurify` to 3.5.1, and `terser` to 5.51.4 ([#781](https://github.com/H2CK/oidc/pull/781)).
+- Updated translations.
 
 ## [2.6.4] - 2026-11-30
 
