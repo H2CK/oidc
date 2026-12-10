@@ -8,6 +8,7 @@ OC.L10N.register(
     "Public" : "Publiska",
     "Avatar" : "Profila attēls",
     "Settings" : "Iestatījumi",
+    "Back" : "Atpakaļ",
     "Add client" : "Pievienot klientu",
     "Name" : "Nosaukums",
     "Add" : "Pievienot",

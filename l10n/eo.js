@@ -6,6 +6,7 @@ OC.L10N.register(
     "Avatar" : "Avataro",
     "Website" : "Retejo",
     "Settings" : "Agordoj",
+    "Back" : "Reen",
     "Name" : "Nomo",
     "Type" : "Tipo",
     "Secret" : "Sekreta",

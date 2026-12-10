@@ -7,6 +7,7 @@ OC.L10N.register(
     "Address" : "Adresa",
     "Website" : "Sajt",
     "Settings" : "Поставке",
+    "Back" : "Nazad",
     "Name" : "Ime",
     "Add" : "Dodaj",
     "Type" : "Tip",
@@ -20,6 +21,8 @@ OC.L10N.register(
     "Never" : "Nikad",
     "Disable" : "Isključi",
     "Remove" : "Ukloni",
+    "Phone number" : "Broj telefona",
+    "Email address" : "Adresa e-pošte",
     "Deny" : "Odbij",
     "Allow" : "Dozvoli"
 },

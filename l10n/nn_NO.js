@@ -16,6 +16,8 @@ OC.L10N.register(
     "Disable" : "Slå av",
     "Enable" : "SLå på",
     "Remove" : "Fjern",
+    "Phone number" : "Telefonnummer",
+    "Email address" : "E-postadresse",
     "Continue" : "Gå vidare"
 },
 "nplurals=2; plural=(n != 1);");
