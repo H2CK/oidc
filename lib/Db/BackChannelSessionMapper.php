@@ -30,20 +30,19 @@ class BackChannelSessionMapper {
         $key = self::key($clientId, $sid, $issuer);
         $userHash = hash('sha256', $userId);
         $existing = $this->find($key);
-        if ($existing === null) {
-            // The key also makes comparisons independent of database collation.
-            // A competing insertion cannot replace another user's correlation.
-            $this->db->setValues('oidc_logout_sessions', [
-                'session_key' => $key,
-                'user_hash' => $userHash,
-            ], [
-                'client_id' => $clientId,
-                'sid' => $sid,
-                'issuer' => $issuer,
-            ]);
-            $existing = $this->find($key);
+        // Use the subject in the upsert keys so a duplicate SID cannot
+        // overwrite another user's correlation. Avoid rereading a new row.
+        if ($existing === null && $this->db->setValues('oidc_logout_sessions', [
+            'session_key' => $key,
+            'user_hash' => $userHash,
+        ], [
+            'client_id' => $clientId,
+            'sid' => $sid,
+            'issuer' => $issuer,
+        ]) === 1) {
+            return;
         }
-        if ($existing === null || $existing['user_hash'] !== $userHash) {
+        if ((($existing ?? $this->find($key))['user_hash'] ?? null) !== $userHash) {
             throw new \RuntimeException('Could not establish OIDC logout session correlation.');
         }
     }

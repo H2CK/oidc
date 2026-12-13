@@ -2,6 +2,7 @@
 
 namespace OCA\OIDCIdentityProvider\Tests\Unit\Util;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 use DomainException;
@@ -172,7 +173,16 @@ class JwtGeneratorTest extends TestCase {
         );
     }
 
-    public function testGenerateIdToken() {
+    public static function backChannelIssuanceCases(): array {
+        return [
+            'configured RP and browser SID' => [true, 'session-id-123'],
+            'RP without Back-Channel Logout' => [false, 'session-id-123'],
+            'configured RP without browser SID' => [true, null],
+        ];
+    }
+
+    #[DataProvider('backChannelIssuanceCases')]
+    public function testGenerateIdToken(bool $backChannelConfigured, ?string $sid): void {
         // Prepare key material for test
         $config = array(
             "digest_alg" => 'sha512',
@@ -277,10 +287,16 @@ class JwtGeneratorTest extends TestCase {
         $accessToken->setAuthTime($this->time->getTime());
         $accessToken->setRefreshed($this->time->getTime());
         $accessToken->setNonce('12345678');
-        $accessToken->setSid('session-id-123');
-        $client->setBackchannelLogoutUri('https://rp.example.test/logout');
-        $this->backChannelSessionMapper->expects($this->exactly(2))
-            ->method('remember')->with($user_id, $client->getId(), 'session-id-123', $protocol . '://' . $issuer);
+        $accessToken->setSid($sid);
+        if ($backChannelConfigured) {
+            $client->setBackchannelLogoutUri('https://rp.example.test/logout');
+        }
+        if ($backChannelConfigured && $sid !== null) {
+            $this->backChannelSessionMapper->expects($this->exactly(2))
+                ->method('remember')->with($user_id, $client->getId(), $sid, $protocol . '://' . $issuer);
+        } else {
+            $this->backChannelSessionMapper->expects($this->never())->method('remember');
+        }
 
         // Execute test
         $result = $this->generator->generateIdToken(
@@ -325,7 +341,11 @@ class JwtGeneratorTest extends TestCase {
         $this->assertEquals('testuser@example.com', $decodedJwt['email']);
         $this->assertArrayHasKey('nonce', $decodedJwt);
         $this->assertEquals('12345678', $decodedJwt['nonce']);
-        $this->assertEquals('session-id-123', $decodedJwt['sid']);
+        if ($sid === null) {
+            $this->assertArrayNotHasKey('sid', $decodedJwt);
+        } else {
+            $this->assertSame($sid, $decodedJwt['sid']);
+        }
         $reissued = $this->generator->generateIdToken($accessToken, $client, $protocol, $issuer, false);
         $reissuedClaims = (array)JWT::decode($reissued, JWK::parseKeySet($jwks));
         $this->assertNotSame($decodedJwt['jti'], $reissuedClaims['jti']);

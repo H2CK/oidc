@@ -260,14 +260,6 @@ When accepted, `state` is appended to the redirect URI. Without an accepted post
 
 OIDC reauthentication requests are intentionally different from logout. `prompt=login` and an exceeded `max_age` force the user through a fresh Nextcloud authentication flow, but they do not send Back-Channel Logout notifications, revoke other RP grants, or discard the existing RP-to-`sid` correlations. A real Nextcloud/RP-Initiated Logout continues to notify all participating RPs normally.
 
-### Administrative Back-Channel Logout
-
-Disabling an account in Nextcloud queues Back-Channel Logout for that user's known RP sessions, even when the user has no active Nextcloud browser request. The normal Nextcloud/RP-Initiated Logout and reauthentication flows are unchanged. Configure a Back-Channel Logout URI on each participating client and run Nextcloud background jobs regularly.
-
-For each ID Token carrying a `sid` issued to a client with a Back-Channel Logout URI, the provider retains only the RP/session/issuer correlation and a hash of the user ID, not the ID Token or any access/refresh credential. This correlation is independent of grant expiry. Notifications remain SID-bound, including retries, so clients requiring `sid` are supported and a different session is not targeted. The issuer is the issuer used at ID Token issuance, not the background job's HTTP host. Correlations are removed after acknowledged Back-Channel Logout or user/client deletion; abandoned RP sessions without an observed logout can retain correlation state until then.
-
-**Upgrade note:** Sessions predating this change need a newly issued ID Token to be recorded. Old opaque grants and expired grant rows cannot establish the exact original issuer and RP session; this migration does not invent these correlations or invalidate existing grants. Clients without a Back-Channel Logout URI and flows without a `sid` are not covered. The RP must validate the Logout Token and terminate the corresponding local session. Account disable is not a general-purpose revocation of unrelated local credentials or API tokens.
-
 ### Front-Channel Logout
 
 The provider supports [OpenID Connect Front-Channel Logout 1.0](https://openid.net/specs/openid-connect-frontchannel-1_0.html). Discovery advertises `frontchannel_logout_supported=true` and `frontchannel_logout_session_supported=true`. The same stable per-RP `sid` used for Back-Channel Logout is included in ID Tokens and is also used for session-specific Front-Channel Logout.

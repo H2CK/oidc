@@ -313,6 +313,7 @@ class BackChannelLogoutService {
 
                 $logoutToken = $this->generateLogoutToken($client, $userId, $sid);
                 $clientIdentifier = $client->getClientIdentifier();
+                $retry = ['client_db_id' => $client->getId(), 'sid' => $sid];
 
                 try {
                     $promise = $httpClient->postAsync($logoutUri, $this->requestOptions($logoutToken, $client->isDcr()));
@@ -321,12 +322,12 @@ class BackChannelLogoutService {
                         'client_id' => $clientIdentifier,
                         'exception' => $e,
                     ]);
-                    $this->scheduleRetry($client, $sid, 1);
+                    $this->scheduleRetry($retry, 1);
                     continue;
                 }
 
                 $promises[] = $promise->then(
-                    function (IResponse $response) use ($client, $sid): void {
+                    function (IResponse $response) use ($client, $sid, $retry): void {
                         $status = $response->getStatusCode();
                         if ($status === 200 || $status === 204) {
                             $this->forgetSession(BackChannelSessionMapper::key($client->getId(), $sid, $this->currentIssuer()));
@@ -338,15 +339,15 @@ class BackChannelLogoutService {
                             'status' => $status,
                         ]);
                         if ($this->isRetryableStatus($status)) {
-                            $this->scheduleRetry($client, $sid, 1);
+                            $this->scheduleRetry($retry, 1);
                         }
                     },
-                    function (\Throwable $e) use ($client, $sid): void {
+                    function (\Throwable $e) use ($client, $retry): void {
                         $this->logger->warning('Back-Channel Logout request failed.', [
                             'client_id' => $client->getClientIdentifier(),
                             'exception' => $e,
                         ]);
-                        $this->scheduleRetry($client, $sid, 1);
+                        $this->scheduleRetry($retry, 1);
                     }
                 );
             } catch (\Throwable $e) {
@@ -371,10 +372,8 @@ class BackChannelLogoutService {
         foreach ($this->backChannelSessionMapper->forUser($userId) as $session) {
             try {
                 $this->jobList->add(BackChannelLogoutRetryJob::class, [
-                    'client_db_id' => (int)$session['client_id'],
-                    'sid' => $session['sid'],
-                    'attempt' => 0,
                     'session_key' => $session['session_key'],
+                    'attempt' => 0,
                 ]);
             } catch (\Throwable $e) {
                 $this->logger->warning('Could not queue administrative Back-Channel Logout.', [
@@ -392,29 +391,29 @@ class BackChannelLogoutService {
      * @param array<string, mixed> $argument
      */
     public function retry(array $argument): void {
-        $clientDbId = $argument['client_db_id'] ?? null;
-        $sid = $argument['sid'] ?? null;
         $attempt = $argument['attempt'] ?? null;
         $sessionKey = $argument['session_key'] ?? null;
+        $clientDbId = $argument['client_db_id'] ?? null;
+        $sid = $argument['sid'] ?? null;
+        $keyed = is_string($sessionKey) && preg_match('/^[a-f0-9]{64}$/D', $sessionKey) === 1;
 
-        if (!is_int($clientDbId)
-            || !is_string($sid) || $sid === ''
-            || !is_int($attempt) || $attempt < 0 || $attempt > self::MAX_RETRY_ATTEMPTS
-            || ($sessionKey !== null && (!is_string($sessionKey) || !preg_match('/^[a-f0-9]{64}$/D', $sessionKey)))
-            || ($attempt === 0 && $sessionKey === null)) {
+        if (!is_int($attempt) || $attempt < 0 || $attempt > self::MAX_RETRY_ATTEMPTS
+            || (!$keyed && ($sessionKey !== null || $attempt === 0 || !is_int($clientDbId) || !is_string($sid) || $sid === ''))) {
             $this->logger->warning('Ignoring malformed Back-Channel Logout retry job.');
             return;
         }
 
+        $retry = $keyed ? ['session_key' => $sessionKey] : ['client_db_id' => $clientDbId, 'sid' => $sid];
         try {
             $issuer = null;
-            if ($sessionKey !== null) {
+            if ($keyed) {
                 $session = $this->backChannelSessionMapper->find($sessionKey);
-                // An acknowledged logout or deleted user/client may already
-                // have removed this correlation. Never expand a queued SID.
-                if ($session === null || (int)$session['client_id'] !== $clientDbId || $session['sid'] !== $sid) {
+                // The stored key binds the exact client, SID and issuer.
+                if ($session === null || BackChannelSessionMapper::key((int)$session['client_id'], $session['sid'], $session['issuer']) !== $sessionKey) {
                     return;
                 }
+                $clientDbId = (int)$session['client_id'];
+                $sid = $session['sid'];
                 $issuer = $session['issuer'];
             }
             $client = $this->clientMapper->getByUid($clientDbId);
@@ -443,7 +442,7 @@ class BackChannelLogoutService {
                 'attempt' => $attempt,
             ]);
             if ($this->isRetryableStatus($status)) {
-                $this->scheduleRetry($client, $sid, $attempt + 1, $sessionKey);
+                $this->scheduleRetry($retry, $attempt + 1);
             }
         } catch (\Throwable $e) {
             $this->logger->warning('Back-Channel Logout retry failed.', [
@@ -452,8 +451,8 @@ class BackChannelLogoutService {
                 'exception' => $e,
             ]);
 
-            if (isset($client) && $client instanceof Client) {
-                $this->scheduleRetry($client, $sid, $attempt + 1, $sessionKey);
+            if ($keyed || isset($client)) {
+                $this->scheduleRetry($retry, $attempt + 1);
             }
         }
     }
@@ -510,11 +509,8 @@ class BackChannelLogoutService {
         return $status === 408 || $status === 429 || ($status >= 500 && $status <= 599);
     }
 
-    private function scheduleRetry(Client $client, string $sid, int $attempt, ?string $sessionKey = null): void {
-        if ($attempt < 1 || $attempt > self::MAX_RETRY_ATTEMPTS) {
-            return;
-        }
-
+    /** @param array<string, mixed> $argument */
+    private function scheduleRetry(array $argument, int $attempt): void {
         $delay = self::RETRY_DELAYS[$attempt] ?? null;
         if ($delay === null) {
             return;
@@ -524,15 +520,10 @@ class BackChannelLogoutService {
             $this->jobList->scheduleAfter(
                 BackChannelLogoutRetryJob::class,
                 $this->time->getTime() + $delay,
-                [
-                    'client_db_id' => $client->getId(),
-                    'sid' => $sid,
-                    'attempt' => $attempt,
-                ] + ($sessionKey === null ? [] : ['session_key' => $sessionKey])
+                $argument + ['attempt' => $attempt]
             );
         } catch (\Throwable $e) {
             $this->logger->warning('Could not queue Back-Channel Logout retry.', [
-                'client_id' => $client->getClientIdentifier(),
                 'attempt' => $attempt,
                 'exception' => $e,
             ]);

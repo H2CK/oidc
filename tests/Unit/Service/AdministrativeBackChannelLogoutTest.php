@@ -80,10 +80,8 @@ class AdministrativeBackChannelLogoutTest extends TestCase {
 
     private function argument(array $row, int $attempt = 0): array {
         return [
-            'client_db_id' => $row['client_id'],
-            'sid' => $row['sid'],
-            'attempt' => $attempt,
             'session_key' => $row['session_key'],
+            'attempt' => $attempt,
         ];
     }
 
@@ -159,11 +157,51 @@ class AdministrativeBackChannelLogoutTest extends TestCase {
         self::assertSame([[1030, $this->argument($row, 1)], [1120, $this->argument($row, 2)]], $retries);
     }
 
+    public function testFailureToQueueOneSessionDoesNotSuppressOtherClients(): void {
+        $rows = [$this->row(1, 'browser-one'), $this->row(2, 'browser-two')];
+        $this->sessions->expects($this->once())->method('forUser')->with('disabled-user')->willReturn($rows);
+        $queued = [];
+        $this->jobs->expects($this->exactly(2))->method('add')
+            ->willReturnCallback(static function ($class, $argument) use (&$queued): void {
+                $queued[] = $argument;
+                if (count($queued) === 1) {
+                    throw new \RuntimeException('temporary queue failure');
+                }
+            });
+        $this->service->logoutUser('disabled-user');
+        self::assertSame(array_map(fn ($row) => $this->argument($row), $rows), $queued);
+    }
+
+    public function testTemporarySessionLookupFailureRetriesTheSameKey(): void {
+        $row = $this->row(7, 'old-browser');
+        $this->sessions->expects($this->exactly(2))->method('find')->with($row['session_key'])
+            ->willThrowException(new \RuntimeException('temporary database failure'));
+        $this->clients->expects($this->never())->method('getByUid');
+        $this->http->expects($this->never())->method('post');
+        $this->jobs->expects($this->once())->method('scheduleAfter')
+            ->with(BackChannelLogoutRetryJob::class, 1030, $this->argument($row, 1));
+        $this->service->retry($this->argument($row));
+        $this->service->retry($this->argument($row, 2));
+    }
+
+    public function testClientWithRemovedLogoutUriIsNotNotified(): void {
+        $row = $this->row(7, 'old-browser');
+        $client = $this->client(7);
+        $client->setBackchannelLogoutUri('');
+        $this->sessions->expects($this->once())->method('find')->with($row['session_key'])->willReturn($row);
+        $this->clients->expects($this->once())->method('getByUid')->with(7)->willReturn($client);
+        $this->http->expects($this->never())->method('post');
+        $this->jwt->expects($this->never())->method('generateLogoutTokenForIssuer');
+        $this->jobs->expects($this->never())->method('scheduleAfter');
+        $this->service->retry($this->argument($row));
+    }
+
     public static function missingOrMismatchedCorrelation(): array {
         return [
             'deleted or acknowledged' => [null],
             'different client' => [['client_id' => 8, 'sid' => 'old-browser', 'issuer' => self::ISSUER]],
             'different SID' => [['client_id' => 7, 'sid' => 'new-browser', 'issuer' => self::ISSUER]],
+            'different issuer' => [['client_id' => 7, 'sid' => 'old-browser', 'issuer' => 'https://other.example.test']],
         ];
     }
 
