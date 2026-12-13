@@ -20,6 +20,7 @@ use OC\Group\Group;
 use OC\Security\SecureRandom;
 use OC\User\User;
 use OCA\OIDCIdentityProvider\Db\AccessToken;
+use OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper;
 use OCA\OIDCIdentityProvider\Db\Client;
 use OCA\DAV\CardDAV\Converter;
 use OCA\OIDCIdentityProvider\Util\JwtGenerator;
@@ -56,6 +57,7 @@ use OCP\L10N\IFactory AS L10nFactory;
 class JwtGeneratorTest extends TestCase {
         /** @var JwtGenerator */
         protected $generator;
+        private BackChannelSessionMapper $backChannelSessionMapper;
         /** @var \PHPUnit\Framework\MockObject\MockObject|ICrypto */
         private $crypto;
         /** @var \PHPUnit\Framework\MockObject\MockObject|TokenProvider */
@@ -150,6 +152,7 @@ class JwtGeneratorTest extends TestCase {
         );
         $this->eventDispatcher = $this->createMock(IEventDispatcher::class);
 
+        $this->backChannelSessionMapper = $this->createMock(BackChannelSessionMapper::class);
         $this->generator = new JwtGenerator(
             $this->crypto,
             $this->tokenProvider,
@@ -164,7 +167,8 @@ class JwtGeneratorTest extends TestCase {
             $this->config,
             $this->customClaimService,
             $this->credentialService,
-            $this->logger
+            $this->logger,
+            $this->backChannelSessionMapper
         );
     }
 
@@ -274,6 +278,9 @@ class JwtGeneratorTest extends TestCase {
         $accessToken->setRefreshed($this->time->getTime());
         $accessToken->setNonce('12345678');
         $accessToken->setSid('session-id-123');
+        $client->setBackchannelLogoutUri('https://rp.example.test/logout');
+        $this->backChannelSessionMapper->expects($this->exactly(2))
+            ->method('remember')->with($user_id, $client->getId(), 'session-id-123', $protocol . '://' . $issuer);
 
         // Execute test
         $result = $this->generator->generateIdToken(
@@ -323,6 +330,16 @@ class JwtGeneratorTest extends TestCase {
         $reissuedClaims = (array)JWT::decode($reissued, JWK::parseKeySet($jwks));
         $this->assertNotSame($decodedJwt['jti'], $reissuedClaims['jti']);
         $this->assertMatchesRegularExpression('/^[A-Za-z0-9]{32}$/', $decodedJwt['jti']);
+
+        // A queued job can have a different host from the issuer at login.
+        $logout = $this->generator->generateLogoutTokenForIssuer($client, null, 'session-id-123', 'https://canonical.example.test/cloud');
+        $logoutClaims = (array)JWT::decode($logout, JWK::parseKeySet($jwks));
+        $this->assertSame('https://canonical.example.test/cloud', $logoutClaims['iss']);
+        $this->assertSame($client->getClientIdentifier(), $logoutClaims['aud']);
+        $this->assertSame('session-id-123', $logoutClaims['sid']);
+        $this->assertArrayNotHasKey('sub', $logoutClaims);
+        $this->assertArrayNotHasKey('nonce', $logoutClaims);
+        $this->assertObjectHasProperty('http://schemas.openid.net/event/backchannel-logout', $logoutClaims['events']);
     }
 
     public function testGenerateImplicitIdTokenOmitsUnrequestedExtraClaims() {

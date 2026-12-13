@@ -209,7 +209,8 @@ class LoginRedirectorControllerTest extends TestCase {
             $this->config,
             $this->customClaimService,
             $this->credentialService,
-            $this->logger
+            $this->logger,
+            $this->createMock(\OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper::class)
         );
         $this->redirectUriService = new RedirectUriService(
             $this->logger

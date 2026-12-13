@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\OIDCIdentityProvider\Util;
 
 use OCA\OIDCIdentityProvider\Service\ClaimPolicyService;
+use OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper;
 use OCA\OIDCIdentityProvider\Db\IssuedIdTokenMapper;
 
 use OCA\OIDCIdentityProvider\AppInfo\Application;
@@ -107,7 +108,8 @@ class JwtGenerator
                     IConfig $config,
                     CustomClaimService $customClaimService,
                     CredentialService $credentialService,
-                    LoggerInterface $logger
+                    LoggerInterface $logger,
+                    private BackChannelSessionMapper $backChannelSessionMapper
     ) {
         $this->crypto = $crypto;
         $this->tokenProvider = $tokenProvider;
@@ -480,6 +482,13 @@ class JwtGenerator
                 throw new JwtCreationErrorException('Could not persist ID token issuance.', 0, $e);
             }
         }
+        if (isset($jwt_payload['sid']) && trim((string)$client->getBackchannelLogoutUri()) !== '') {
+            try {
+                $this->backChannelSessionMapper->remember($uid, $client->getId(), $jwt_payload['sid'], $issuer);
+            } catch (\Throwable $e) {
+                throw new JwtCreationErrorException('Could not persist OIDC logout session correlation.', 0, $e);
+            }
+        }
         $this->logger->debug('Generated JWT with iss => ' . $issuer . JwtGenerator::SUB_OUTPUT . $uid . ' aud/azp => ' . $client->getClientIdentifier());
         return $jwt;
     }
@@ -492,6 +501,12 @@ class JwtGenerator
     public function generateLogoutToken(Client $client, ?string $userId, string $sid, string $issuerProtocol, string $issuerHost): string
     {
         $issuer = $issuerProtocol . '://' . $issuerHost . $this->urlGenerator->getWebroot();
+        return $this->generateLogoutTokenForIssuer($client, $userId, $sid, $issuer);
+    }
+
+    /** Sign a logout for the exact issuer recorded during ID token issuance. */
+    public function generateLogoutTokenForIssuer(Client $client, ?string $userId, string $sid, string $issuer): string
+    {
         $now = $this->time->getTime();
         $payload = [
             'iss' => $issuer,
