@@ -5,6 +5,10 @@ declare(strict_types=1);
 /** SPDX-License-Identifier: AGPL-3.0-or-later */
 namespace OCA\OIDCIdentityProvider\Service;
 
+use OCP\Accounts\IAccount;
+use OCP\Accounts\IAccountManager;
+use OCP\Accounts\IAccountProperty;
+
 /** Explicit claim requests use the same authorization and consent as scopes. */
 class ClaimPolicyService {
     private const SCOPES = [
@@ -17,6 +21,20 @@ class ClaimPolicyService {
         'locale' => 'profile', 'updated_at' => 'profile', 'quota' => 'profile',
         'phone_number' => 'phone', 'phone_number_verified' => 'phone', 'address' => 'address',
     ];
+
+    public static function isEmailVerified(IAccount $account, IAccountProperty $emailProperty): bool {
+        $email = $emailProperty->getValue();
+        if ($email === '') {
+            return false;
+        }
+        if ($emailProperty->getVerified() === IAccountManager::VERIFIED) {
+            return true;
+        }
+        // Local confirmation belongs to the exact address in the collection.
+        $entry = $account->getPropertyCollection(IAccountManager::COLLECTION_EMAIL)->getPropertyByValue($email);
+        return $entry !== null && $entry->getValue() === $email
+            && $entry->getLocallyVerified() === IAccountManager::VERIFIED;
+    }
 
     public static function expandScopes(string $scope, array ...$requests): string {
         $scopes = preg_split('/ +/', trim($scope), -1, PREG_SPLIT_NO_EMPTY) ?: [];
