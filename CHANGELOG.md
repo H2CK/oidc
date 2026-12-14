@@ -6,8 +6,14 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
-- Normalize client boolean column nullability and the `dcr` default, and match operation-lock ID metadata to SQLite's implicit integer-primary-key behavior.
-- Treat the access-token index as optional across supported databases, using a 191-character prefix on MySQL/MariaDB to stay within index-size limits.
+- Honor locally verified Nextcloud email addresses when determining the `email_verified` claim ([#791](https://github.com/H2CK/oidc/pull/791)).
+- Normalize client boolean column nullability and the `dcr` default, match operation-lock ID metadata to SQLite's implicit integer-primary-key behavior, make the access-token index optional across supported databases using a 191-character prefix on MySQL/MariaDB, and add missing indices in the listener ([#793](https://github.com/H2CK/oidc/pull/793)).
+
+### Changed
+
+- Update Vue to 3.5.47 and `@nextcloud/vue` to 9.15.0 ([#786](https://github.com/H2CK/oidc/pull/786), [#788](https://github.com/H2CK/oidc/pull/788)).
+- Update `@babel/core` and `@babel/preset-env` to 8.1.5 ([#787](https://github.com/H2CK/oidc/pull/787), [#785](https://github.com/H2CK/oidc/pull/785)).
+- Updated translations.
 
 ## [2.6.5] - 2026-12-09
 
