@@ -469,7 +469,7 @@ class UserInfoController extends ApiController
             if ($this->appConfig->getAppValueString(Application::APP_CONFIG_OVERWRITE_EMAIL_VERIFIED) == 'true') {
                 $email = array_merge($email, ['email_verified' => true]);
             } else {
-                if ($emailProperty->getVerified() === \OCP\Accounts\IAccountManager::VERIFIED) {
+                if (ClaimPolicyService::isEmailVerified($account, $emailProperty)) {
                     $email = array_merge($email, ['email_verified' => true]);
                 } else {
                     $email = array_merge($email, ['email_verified' => false]);

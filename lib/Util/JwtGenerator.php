@@ -439,7 +439,7 @@ class JwtGenerator
             if ($this->appConfig->getAppValueString(Application::APP_CONFIG_OVERWRITE_EMAIL_VERIFIED) == 'true') {
                 $email = array_merge($email, ['email_verified' => true]);
             } else {
-                if ($emailProperty->getVerified() === IAccountManager::VERIFIED) {
+                if (ClaimPolicyService::isEmailVerified($account, $emailProperty)) {
                     $email = array_merge($email, ['email_verified' => true]);
                 } else {
                     $email = array_merge($email, ['email_verified' => false]);
@@ -779,7 +779,7 @@ class JwtGenerator
             if ($this->appConfig->getAppValueString(Application::APP_CONFIG_OVERWRITE_EMAIL_VERIFIED) == 'true') {
                 $email = array_merge($email, ['email_verified' => true]);
             } else {
-                if ($emailProperty->getVerified() === IAccountManager::VERIFIED) {
+                if (ClaimPolicyService::isEmailVerified($account, $emailProperty)) {
                     $email = array_merge($email, ['email_verified' => true]);
                 } else {
                     $email = array_merge($email, ['email_verified' => false]);
