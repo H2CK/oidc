@@ -21,7 +21,10 @@ class Version0039Date20261005120000 extends SimpleMigrationStep {
         $schema = $schemaClosure();
         if (!$schema->hasTable('oidc_operation_locks')) {
             $table = $schema->createTable('oidc_operation_locks');
-            $table->addColumn('id', Types::INTEGER, ['notnull' => true]);
+            $table->addColumn('id', Types::INTEGER, [
+                'autoincrement' => $this->db->getDatabaseProvider() === IDBConnection::PLATFORM_SQLITE,
+                'notnull' => true,
+            ]);
             $table->setPrimaryKey(['id']);
         }
         if (!$schema->hasTable('oidc_id_token_hashes')) {

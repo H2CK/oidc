@@ -42,7 +42,7 @@ class Version0011Date20240430171900 extends SimpleMigrationStep {
         $table = $schema->getTable('oidc_clients');
         $table->addColumn('dcr', 'boolean', [
             'notnull' => false,
-            'default' => 'false',
+            'default' => false,
         ]);
 
         $table->addColumn('issued_at', 'integer', [

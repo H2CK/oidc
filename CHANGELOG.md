@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- Normalize client boolean column nullability and the `dcr` default, and match operation-lock ID metadata to SQLite's implicit integer-primary-key behavior.
+- Treat the access-token index as optional across supported databases, using a 191-character prefix on MySQL/MariaDB to stay within index-size limits.
+
 ## [2.6.5] - 2026-12-09
 
 ### Fixed
