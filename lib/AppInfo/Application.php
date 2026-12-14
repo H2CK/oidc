@@ -12,16 +12,18 @@ use OCA\OIDCIdentityProvider\Event\TokenValidationRequestEvent;
 use OCA\OIDCIdentityProvider\Http\WellKnown\WebFingerHandler;
 use OCA\OIDCIdentityProvider\Http\WellKnown\OIDCDiscoveryHandler;
 use OCA\OIDCIdentityProvider\Http\BasicAuthRequestSanitizer;
+use OCA\OIDCIdentityProvider\Listener\AddMissingIndicesListener;
+use OCA\OIDCIdentityProvider\Listener\BackChannelLogoutListener;
+use OCA\OIDCIdentityProvider\Listener\SessionManagementLoginListener;
 use OCA\OIDCIdentityProvider\Listener\TokenGenerationRequestListener;
 use OCA\OIDCIdentityProvider\Listener\TokenValidationRequestListener;
 use OCA\OIDCIdentityProvider\Listener\UserDeletedListener;
-use OCA\OIDCIdentityProvider\Listener\BackChannelLogoutListener;
-use OCA\OIDCIdentityProvider\Listener\SessionManagementLoginListener;
 use OCA\OIDCIdentityProvider\Middleware\LogoutMiddleware;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\DB\Events\AddMissingIndicesEvent;
 use OCP\User\Events\BeforeUserLoggedOutEvent;
 use OCP\User\Events\UserLoggedInEvent;
 use OCP\User\Events\UserDeletedEvent;
@@ -94,6 +96,7 @@ class Application extends App implements IBootstrap
         $context->registerEventListener(BeforeUserLoggedOutEvent::class, BackChannelLogoutListener::class);
         $context->registerEventListener(UserLoggedInEvent::class, SessionManagementLoginListener::class);
         $context->registerEventListener(UserLoggedInWithCookieEvent::class, SessionManagementLoginListener::class);
+        $context->registerEventListener(AddMissingIndicesEvent::class, AddMissingIndicesListener::class);
 
         // Run globally so the response middleware can complete browser
         // Front-Channel Logout whenever the public BeforeUserLoggedOutEvent
