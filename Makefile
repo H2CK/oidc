@@ -6,6 +6,7 @@ build_tools_directory=$(CURDIR)/build/tools
 build_dir=$(CURDIR)/build/artifacts
 cert_dir=$(HOME)/.nextcloud/certificates
 composer=$(shell which composer 2> /dev/null)
+rsync_command=$(shell command -v rsync 2> /dev/null)
 
 .PHONY: composer
 
@@ -137,9 +138,7 @@ appstore: build
 		-C $(build_dir) $(app_name)
 	openssl dgst -sha512 -sign $(cert_dir)/$(app_name).key $(build_dir)/$(app_name).tar.gz | openssl base64
 
-assemble:
-	mkdir -p $(build_dir)
-	rsync -a -m \
+assemble_excludes = \
 	--exclude=babel.config.js \
 	--exclude=build \
 	--exclude=composer.* \
@@ -175,8 +174,19 @@ assemble:
 	--exclude=TODO.md \
 	--exclude=DEVELOPMENT.md \
 	--exclude=.agents \
-	--exclude=eslint.config.mjs \
-	$(project_dir) $(build_dir)
+	--exclude=eslint.config.mjs
+
+assemble:
+	mkdir -p $(build_dir)
+ifeq (, $(rsync_command))
+	@echo "rsync not found; assembling with tar"
+	@archive=$$(mktemp) || exit; \
+	trap 'rm -f "$$archive"' EXIT; \
+	tar -C "$(CURDIR)/.." $(assemble_excludes) -cf "$$archive" "$(app_name)" && \
+	tar -C "$(build_dir)" -xf "$$archive"
+else
+	$(rsync_command) -a -m $(assemble_excludes) $(project_dir) $(build_dir)
+endif
 
 ##### Cleaning #####
 
