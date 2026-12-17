@@ -50,6 +50,7 @@ OC.L10N.register(
     "Select group" : "Hautatu taldea",
     "Regenerate Keys" : "Berriro sortu gakoak",
     "Scope" : "Esparrua",
+    "Parameters" : "Parametroak",
     "Profile information" : "Profilaren informazioa",
     "Phone number" : "Telefono zenbakia",
     "Email address" : "Helbide elektronikoa",
