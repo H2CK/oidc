@@ -27,6 +27,7 @@ use OCP\DB\Events\AddMissingIndicesEvent;
 use OCP\User\Events\BeforeUserLoggedOutEvent;
 use OCP\User\Events\UserLoggedInEvent;
 use OCP\User\Events\UserDeletedEvent;
+use OCP\User\Events\UserChangedEvent;
 use OCP\User\Events\UserLoggedInWithCookieEvent;
 
 class Application extends App implements IBootstrap
@@ -94,6 +95,7 @@ class Application extends App implements IBootstrap
         $context->registerEventListener(TokenValidationRequestEvent::class, TokenValidationRequestListener::class);
         $context->registerEventListener(TokenGenerationRequestEvent::class, TokenGenerationRequestListener::class);
         $context->registerEventListener(BeforeUserLoggedOutEvent::class, BackChannelLogoutListener::class);
+        $context->registerEventListener(UserChangedEvent::class, BackChannelLogoutListener::class);
         $context->registerEventListener(UserLoggedInEvent::class, SessionManagementLoginListener::class);
         $context->registerEventListener(UserLoggedInWithCookieEvent::class, SessionManagementLoginListener::class);
         $context->registerEventListener(AddMissingIndicesEvent::class, AddMissingIndicesListener::class);

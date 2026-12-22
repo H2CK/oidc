@@ -16,10 +16,63 @@ use OCA\OIDCIdentityProvider\Service\SessionManagementService;
 use OCP\EventDispatcher\Event;
 use OCP\IUser;
 use OCP\User\Events\BeforeUserLoggedOutEvent;
+use OCP\User\Events\UserChangedEvent;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 class BackChannelLogoutListenerTest extends TestCase {
+    public function testAdministrativeDisableLogsOutTheTargetWithoutTouchingTheCurrentBrowser(): void {
+        $user = $this->createMock(IUser::class);
+        $user->method('getUID')->willReturn('disabled-user');
+        $service = $this->createMock(BackChannelLogoutService::class);
+        $service->expects($this->once())->method('logoutUser')->with('disabled-user');
+        $service->expects($this->never())->method('logout');
+        $service->expects($this->never())->method('getCurrentClientSessions');
+        $front = $this->createMock(FrontChannelLogoutService::class);
+        $front->expects($this->never())->method('getLogoutUris');
+        $context = $this->createMock(FrontChannelLogoutContext::class);
+        $context->expects($this->never())->method('recordLogout');
+        $session = $this->createMock(SessionManagementService::class);
+        $session->expects($this->never())->method('invalidateCurrentBrowserState');
+        $session->expects($this->never())->method('rotateBrowserStateForResponse');
+        $listener = new BackChannelLogoutListener($service, $front, $context, $session, $this->createMock(LoggerInterface::class));
+        $listener->handle(new UserChangedEvent($user, 'enabled', false, true));
+    }
+
+    public function testReenableOtherChangesAndRepeatedDisableDoNotNotify(): void {
+        $user = $this->createMock(IUser::class);
+        $service = $this->createMock(BackChannelLogoutService::class);
+        $service->expects($this->never())->method('logoutUser');
+        $service->expects($this->never())->method('logout');
+        $listener = new BackChannelLogoutListener(
+            $service,
+            $this->createMock(FrontChannelLogoutService::class),
+            $this->createMock(FrontChannelLogoutContext::class),
+            $this->createMock(SessionManagementService::class),
+            $this->createMock(LoggerInterface::class),
+        );
+        $listener->handle(new UserChangedEvent($user, 'enabled', true, false));
+        $listener->handle(new UserChangedEvent($user, 'enabled', false, false));
+        $listener->handle(new UserChangedEvent($user, 'displayName', 'Updated', 'Old'));
+    }
+
+    public function testQueueFailureDoesNotPreventAdministrativeDisable(): void {
+        $user = $this->createMock(IUser::class);
+        $user->method('getUID')->willReturn('disabled-user');
+        $service = $this->createMock(BackChannelLogoutService::class);
+        $service->expects($this->once())->method('logoutUser')->with('disabled-user')->willThrowException(new \RuntimeException('storage unavailable'));
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('warning');
+        $listener = new BackChannelLogoutListener(
+            $service,
+            $this->createMock(FrontChannelLogoutService::class),
+            $this->createMock(FrontChannelLogoutContext::class),
+            $this->createMock(SessionManagementService::class),
+            $logger,
+        );
+        $listener->handle(new UserChangedEvent($user, 'enabled', false, true));
+    }
+
     public function testLogoutWithoutUserCapturesFrontChannelTargetsAndUsesSidOnlyPath(): void {
         $service = $this->createMock(BackChannelLogoutService::class);
         $service->method('isReauthenticationSuppressed')->willReturn(false);
