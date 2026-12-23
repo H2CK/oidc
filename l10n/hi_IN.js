@@ -1,0 +1,25 @@
+OC.L10N.register(
+    "oidc",
+    {
+    "Log out" : "लॉग आउट करें",
+    "Cancel" : "Cancel",
+    "Avatar" : "अवतार",
+    "Website" : "वेबसाइट",
+    "Settings" : "सेटिंग्स",
+    "Back" : "वापस",
+    "Name" : "नाम",
+    "Add" : "जोड़ें",
+    "Type" : "प्रकार",
+    "Save" : "Save",
+    "Delete" : "Delete",
+    "Never" : "कभी नहीं",
+    "Disable" : "अक्षम करें",
+    "Enable" : "सक्षम करें",
+    "Remove" : "हटाएँ",
+    "Scope" : "दायरा",
+    "Profile information" : "प्रोफ़ाइल जानकारी",
+    "Phone number" : "फ़ोन नंबर",
+    "Email address" : "ईमेल पता",
+    "Continue" : "जारी रखें"
+},
+"nplurals=2; plural=(n != 1);");
