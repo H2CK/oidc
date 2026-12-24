@@ -4,6 +4,7 @@
     "Avatar" : "Avatar",
     "Website" : "Websäit",
     "Settings" : "Astellungen",
+    "Back" : "Zréck",
     "Name" : "Numm",
     "Add" : "Dobäisetzen",
     "Type" : "Typ",
@@ -14,6 +15,8 @@
     "Enable" : "Aktivéieren",
     "Remove" : "Ewechhuelen",
     "Scope" : "Uwendungsberäich",
+    "Phone number" : "Telefonsnummer",
+    "Email address" : "E-Mail-Adress",
     "Continue" : "Weider"
 },"pluralForm" :"nplurals=2; plural=(n != 1);"
 }

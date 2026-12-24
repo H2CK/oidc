@@ -7,6 +7,7 @@ OC.L10N.register(
     "Avatar" : "Avatar",
     "Address" : "Dirección",
     "Settings" : "Configuraciones ",
+    "Back" : "Atrás",
     "Add client" : "Agregar cliente",
     "Name" : "Nombre",
     "Add" : "Guardar",
@@ -24,6 +25,7 @@ OC.L10N.register(
     "Enable" : "Habilitar",
     "Scope" : "Alcance",
     "Phone number" : "Número de teléfono",
+    "Email address" : "Dirección de correo electrónico",
     "Loading..." : "Cargando..."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

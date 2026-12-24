@@ -7,6 +7,7 @@ OC.L10N.register(
     "Avatar" : "Avatar",
     "Website" : "Sitio web",
     "Settings" : "Configuraciones ",
+    "Back" : "Atrás",
     "Add client" : "Agregar cliente",
     "Name" : "Nombre",
     "Add" : "Guardar",
@@ -23,6 +24,7 @@ OC.L10N.register(
     "Disable" : "Deshabilitar",
     "Scope" : "Alcance",
     "Phone number" : "Número de teléfono",
+    "Email address" : "Dirección de correo electrónico",
     "Continue" : "Continuar",
     "Loading..." : "Cargando..."
 },

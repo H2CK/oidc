@@ -31,6 +31,7 @@ OC.L10N.register(
     "Remove" : "Hiqe",
     "Scope" : "Shtrirje",
     "Phone number" : "Numri i telefonit",
+    "Email address" : "Adresa email",
     "Deny" : "Refuzo",
     "Allow" : "Lejo",
     "Continue" : "Vazhdo",

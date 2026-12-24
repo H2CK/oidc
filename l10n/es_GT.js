@@ -9,6 +9,7 @@ OC.L10N.register(
     "Avatar" : "Avatar",
     "Address" : "Dirección",
     "Settings" : "Configuraciones ",
+    "Back" : "Atrás",
     "Add client" : "Agregar cliente",
     "Name" : "Nombre",
     "Add" : "Guardar",

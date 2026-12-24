@@ -27,6 +27,7 @@ OC.L10N.register(
     "Remove" : "Eliminar",
     "Scope" : "Alcance",
     "Phone number" : "Número telefónico",
+    "Email address" : "Dirección de correo electrónico",
     "Deny" : "Rechazar",
     "Allow" : "Permitir",
     "Continue" : "Continuar",
