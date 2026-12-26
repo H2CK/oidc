@@ -84,7 +84,7 @@ OC.L10N.register(
     "Refresh Token Expire Time" : "重新整理權杖的過期時間",
     "Select Refresh Token Expire Time" : "選取重新整理權杖的過期時間",
     "12 hours" : "12小時",
-    "1 day" : "1天",
+    "1 day" : "1 天",
     "7 days" : "7天",
     "Never" : "永不",
     "Dynamic Client Registration" : "動態客戶端註冊",

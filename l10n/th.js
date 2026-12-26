@@ -5,6 +5,7 @@ OC.L10N.register(
     "Public" : "สาธารณะ",
     "Avatar" : "ภาพแทนตัว",
     "Settings" : "การตั้งค่า",
+    "Back" : "ย้อนกลับ",
     "Name" : "ชื่อ",
     "Type" : "ประเภท",
     "Save" : "บันทึก",

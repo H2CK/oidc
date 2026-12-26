@@ -16,6 +16,7 @@ OC.L10N.register(
     "Back" : "Torna",
     "Add client" : "Afegeix un client",
     "Name" : "Nom",
+    "Select Type" : "Seleccioneu el tipus",
     "Add" : "Afegeix",
     "Type" : "Tipus",
     "Client Identifier" : "Identificador del client",
