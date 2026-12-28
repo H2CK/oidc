@@ -27,6 +27,7 @@ OC.L10N.register(
     "Scope" : "Alcance",
     "Phone number" : "Número telefónico",
     "Email address" : "Dirección de correo electrónico",
+    "Continue" : "Continue",
     "Loading..." : "Cargando..."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

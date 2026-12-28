@@ -23,6 +23,7 @@ OC.L10N.register(
     "12 hours" : "හෝරා 12 යි",
     "Disable" : "අබල කරන්න",
     "Remove" : "ඉවත් කරන්න",
-    "Phone number" : "දුරකථන අංකය"
+    "Phone number" : "දුරකථන අංකය",
+    "Continue" : "Continue"
 },
 "nplurals=2; plural=(n != 1);");

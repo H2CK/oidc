@@ -39,7 +39,7 @@ OC.L10N.register(
     "Code Authorization Flow" : "Code-autorisatiestroom",
     "Code & Implicit Authorization Flow" : "Code- en impliciete autorisatiestroom",
     "OpenID Connect Provider" : "OpenID Connect-provider",
-    "OIDC Identity Provider" : "OIDC Identity Provider",
+    "OIDC Identity Provider" : "OIDC-identiteitsprovider",
     "Nextcloud as OpenID Connect Identity Provider" : "Nextcloud als OpenID Connect-identiteitsprovider",
     "Nextcloud as OpenID Connect Identity Provider\n\nWith this app you can use Nextcloud as OpenID Connect Identity Provider. If other services\nare configured correctly, you are able to access those services with your Nextcloud login.\n\nFull documentation can be found at:\n\n- [User Documentation](https://github.com/H2CK/oidc/wiki#user-documentation)\n- [Developer Documentation](https://github.com/H2CK/oidc/wiki#developer-documentation)" : "Nextcloud als OpenID Connect-identiteitsprovider\n\nMet deze app kun je Nextcloud gebruiken als OpenID Connect-identiteitsprovider. Als andere diensten\ngoed zijn geconfigureerd, heb je toegang tot die diensten met je Nextcloud-account.\n\nVolledige documentatie is te vinden op:\n\n- [Gebruikersdocumentatie](https://github.com/H2CK/oidc/wiki#user-documentation)\n- [Ontwikkelaarsdocumentatie](https://github.com/H2CK/oidc/wiki#developer-documentation)",
     "User is administrator" : "Gebruiker is beheerder",

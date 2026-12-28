@@ -15,6 +15,7 @@ OC.L10N.register(
     "Disable" : "Öçürmek",
     "Remove" : "Aýyrmak",
     "Deny" : "inkär et",
-    "Allow" : "Rugsat ber"
+    "Allow" : "Rugsat ber",
+    "Continue" : "Continue"
 },
 "nplurals=2; plural=(n != 1);");

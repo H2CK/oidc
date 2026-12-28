@@ -36,6 +36,7 @@ OC.L10N.register(
     "Phone number" : "Nùmeru de telèfonu",
     "Email address" : "Indiritzu de posta eletrònica",
     "Deny" : "Nega",
-    "Allow" : "Permite"
+    "Allow" : "Permite",
+    "Continue" : "Continue"
 },
 "nplurals=2; plural=(n != 1);");

@@ -22,6 +22,7 @@ OC.L10N.register(
     "Disable" : "გამორთვა",
     "Scope" : "ფარგლები",
     "Phone number" : "ტელეფონის ნომერი",
+    "Continue" : "Continue",
     "Loading..." : "იტვირთება…"
 },
 "nplurals=2; plural=(n!=1);");
