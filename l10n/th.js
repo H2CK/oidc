@@ -14,7 +14,7 @@ OC.L10N.register(
     "This device request was denied." : "คำขอของอุปกรณ์นี้ถูกปฏิเสธ",
     "The resource owner is no longer available." : "เจ้าของทรัพยากรไม่พร้อมใช้งานแล้ว",
     "The requesting application no longer exists." : "แอปพลิเคชันที่ส่งคำขอไม่มีอยู่แล้ว",
-    "You are not allowed to authorize this application." : "คุณไม่ได้รับอนุญาตให้ให้สิทธิ์แอปพลิเคชันนี้",
+    "You are not allowed to authorize this application." : "คุณไม่มีสิทธิ์อนุญาตแอปพลิเคชันนี้",
     "The requesting application has expired. Start a new request on your device." : "แอปพลิเคชันที่ส่งคำขอหมดอายุแล้ว เริ่มคำขอใหม่บนอุปกรณ์ของคุณ",
     "You are not permitted any of the access this application requested." : "คุณไม่ได้รับอนุญาตให้ใช้สิทธิ์เข้าถึงใด ๆ ที่แอปพลิเคชันนี้ขอ",
     "Confirm logout" : "ยืนยันการออกจากระบบ",
