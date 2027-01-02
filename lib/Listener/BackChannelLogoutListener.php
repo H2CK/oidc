@@ -16,9 +16,10 @@ use OCP\AppFramework\Http\Response;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\User\Events\BeforeUserLoggedOutEvent;
+use OCP\User\Events\UserChangedEvent;
 use Psr\Log\LoggerInterface;
 
-/** @template-implements IEventListener<BeforeUserLoggedOutEvent> */
+/** @template-implements IEventListener<BeforeUserLoggedOutEvent|UserChangedEvent> */
 class BackChannelLogoutListener implements IEventListener {
     public function __construct(
         private BackChannelLogoutService $backChannelLogoutService,
@@ -30,6 +31,17 @@ class BackChannelLogoutListener implements IEventListener {
     }
 
     public function handle(Event $event): void {
+        if ($event instanceof UserChangedEvent) {
+            if ($event->getFeature() === 'enabled' && $event->getValue() === false && $event->getOldValue() === true) {
+                try {
+                    $this->backChannelLogoutService->logoutUser($event->getUser()->getUID());
+                } catch (\Throwable $e) {
+                    // Notification failures must not prevent disabling the local user.
+                    $this->logger->warning('Could not prepare administrative Back-Channel Logout.', ['exception' => $e]);
+                }
+            }
+            return;
+        }
         if (!$event instanceof BeforeUserLoggedOutEvent) {
             return;
         }

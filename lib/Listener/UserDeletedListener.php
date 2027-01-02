@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace OCA\OIDCIdentityProvider\Listener;
 
 use OCA\OIDCIdentityProvider\Db\AccessTokenMapper;
+use OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper;
 use OCA\OIDCIdentityProvider\Db\DeviceCodeMapper;
 use OCA\OIDCIdentityProvider\Db\UserConsentMapper;
 use OCP\EventDispatcher\Event;
@@ -21,6 +22,7 @@ class UserDeletedListener implements IEventListener {
         private AccessTokenMapper $accessTokenMapper,
         private UserConsentMapper $userConsentMapper,
         private DeviceCodeMapper $deviceCodeMapper,
+        private BackChannelSessionMapper $backChannelSessionMapper,
     ) {
     }
 
@@ -33,5 +35,6 @@ class UserDeletedListener implements IEventListener {
         $this->accessTokenMapper->deleteByUserId($uid);
         $this->userConsentMapper->deleteByUserId($uid);
         $this->deviceCodeMapper->deleteByUserId($uid);
+        $this->backChannelSessionMapper->deleteByUserId($uid);
     }
 }

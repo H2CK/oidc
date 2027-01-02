@@ -60,6 +60,8 @@ class BackChannelLogoutServiceTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $this->createMock(IJobList::class),
             $this->createMock(ITimeFactory::class),
+            $this->createMock(\OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper::class),
+            $this->createMock(\OCP\IURLGenerator::class),
         );
 
         $clientOne = $this->newClient(1, 'client-1', 'https://rp1.example/logout');
@@ -149,6 +151,8 @@ class BackChannelLogoutServiceTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $this->createMock(IJobList::class),
             $this->createMock(ITimeFactory::class),
+            $this->createMock(\OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper::class),
+            $this->createMock(\OCP\IURLGenerator::class),
         );
 
         $service->logout('user1');
@@ -186,6 +190,8 @@ class BackChannelLogoutServiceTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $this->createMock(IJobList::class),
             $time,
+            $this->createMock(\OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper::class),
+            $this->createMock(\OCP\IURLGenerator::class),
         );
 
         $service->logout('user1');
@@ -212,6 +218,8 @@ class BackChannelLogoutServiceTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $this->createMock(IJobList::class),
             $time,
+            $this->createMock(\OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper::class),
+            $this->createMock(\OCP\IURLGenerator::class),
         );
 
         $this->assertTrue($service->isRecentClientSession($client, 'user1', 'sid-7'));
@@ -235,6 +243,8 @@ class BackChannelLogoutServiceTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $this->createMock(IJobList::class),
             $time,
+            $this->createMock(\OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper::class),
+            $this->createMock(\OCP\IURLGenerator::class),
         );
 
         $this->assertFalse($service->isRecentClientSession($client, 'user1', 'sid-7'));
@@ -264,6 +274,8 @@ class BackChannelLogoutServiceTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $this->createMock(IJobList::class),
             $this->createMock(ITimeFactory::class),
+            $this->createMock(\OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper::class),
+            $this->createMock(\OCP\IURLGenerator::class),
         );
 
         $this->assertSame(['1' => 'sid-1', 2 => 'sid-2'], $service->getCurrentClientSessions());
@@ -304,6 +316,8 @@ class BackChannelLogoutServiceTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $this->createMock(IJobList::class),
             $this->createMock(ITimeFactory::class),
+            $this->createMock(\OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper::class),
+            $this->createMock(\OCP\IURLGenerator::class),
         );
 
         $service->logout('user1');
@@ -336,6 +350,8 @@ class BackChannelLogoutServiceTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $this->createMock(IJobList::class),
             $this->createMock(ITimeFactory::class),
+            $this->createMock(\OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper::class),
+            $this->createMock(\OCP\IURLGenerator::class),
         );
 
         $service->logout('user1');
@@ -383,6 +399,8 @@ class BackChannelLogoutServiceTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $this->createMock(IJobList::class),
             $this->createMock(ITimeFactory::class),
+            $this->createMock(\OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper::class),
+            $this->createMock(\OCP\IURLGenerator::class),
         );
 
         $service->logout('user1');
@@ -445,6 +463,8 @@ class BackChannelLogoutServiceTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $jobList,
             $time,
+            $this->createMock(\OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper::class),
+            $this->createMock(\OCP\IURLGenerator::class),
         );
 
         $service->logout('user1');
@@ -496,6 +516,8 @@ class BackChannelLogoutServiceTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $jobList,
             $time,
+            $this->createMock(\OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper::class),
+            $this->createMock(\OCP\IURLGenerator::class),
         );
         $service->logout('user1');
     }
@@ -547,6 +569,8 @@ class BackChannelLogoutServiceTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $jobList,
             $this->createMock(ITimeFactory::class),
+            $this->createMock(\OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper::class),
+            $this->createMock(\OCP\IURLGenerator::class),
         );
 
         $service->logout('user1');
@@ -594,6 +618,8 @@ class BackChannelLogoutServiceTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $jobList,
             $this->createMock(ITimeFactory::class),
+            $this->createMock(\OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper::class),
+            $this->createMock(\OCP\IURLGenerator::class),
         );
         $service->retry(['client_db_id' => 1, 'sid' => 'sid-1', 'attempt' => 1]);
     }
@@ -646,6 +672,8 @@ class BackChannelLogoutServiceTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $jobList,
             $time,
+            $this->createMock(\OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper::class),
+            $this->createMock(\OCP\IURLGenerator::class),
         );
 
         $service->retry(['client_db_id' => 1, 'sid' => 'sid-1', 'attempt' => 1]);
@@ -684,6 +712,8 @@ class BackChannelLogoutServiceTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $jobList,
             $this->createMock(ITimeFactory::class),
+            $this->createMock(\OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper::class),
+            $this->createMock(\OCP\IURLGenerator::class),
         );
 
         $service->retry(['client_db_id' => 1, 'sid' => 'sid-1', 'attempt' => 1]);
@@ -796,6 +826,8 @@ class BackChannelLogoutServiceTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $this->createMock(IJobList::class),
             $this->createMock(ITimeFactory::class),
+            $this->createMock(\OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper::class),
+            $this->createMock(\OCP\IURLGenerator::class),
         );
     }
 }

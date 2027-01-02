@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace OCA\OIDCIdentityProvider\Tests\Unit\Listener;
 
 use OCA\OIDCIdentityProvider\Db\AccessTokenMapper;
+use OCA\OIDCIdentityProvider\Db\BackChannelSessionMapper;
 use OCA\OIDCIdentityProvider\Db\DeviceCodeMapper;
 use OCA\OIDCIdentityProvider\Db\UserConsentMapper;
 use OCA\OIDCIdentityProvider\Listener\UserDeletedListener;
@@ -22,12 +23,14 @@ class UserDeletedListenerTest extends TestCase {
         $tokens = $this->createMock(AccessTokenMapper::class);
         $consents = $this->createMock(UserConsentMapper::class);
         $devices = $this->createMock(DeviceCodeMapper::class);
+        $sessions = $this->createMock(BackChannelSessionMapper::class);
         $tokens->expects($this->once())->method('deleteByUserId')->with('alice');
         $consents->expects($this->once())->method('deleteByUserId')->with('alice');
         $devices->expects($this->once())->method('deleteByUserId')->with('alice');
+        $sessions->expects($this->once())->method('deleteByUserId')->with('alice');
         $user = $this->createMock(IUser::class);
         $user->method('getUID')->willReturn('alice');
-        $listener = new UserDeletedListener($tokens, $consents, $devices);
+        $listener = new UserDeletedListener($tokens, $consents, $devices, $sessions);
         $listener->handle(new UserDeletedEvent($user));
     }
 
@@ -35,9 +38,11 @@ class UserDeletedListenerTest extends TestCase {
         $tokens = $this->createMock(AccessTokenMapper::class);
         $consents = $this->createMock(UserConsentMapper::class);
         $devices = $this->createMock(DeviceCodeMapper::class);
+        $sessions = $this->createMock(BackChannelSessionMapper::class);
         $tokens->expects($this->never())->method('deleteByUserId');
         $consents->expects($this->never())->method('deleteByUserId');
         $devices->expects($this->never())->method('deleteByUserId');
-        (new UserDeletedListener($tokens, $consents, $devices))->handle(new Event());
+        $sessions->expects($this->never())->method('deleteByUserId');
+        (new UserDeletedListener($tokens, $consents, $devices, $sessions))->handle(new Event());
     }
 }
